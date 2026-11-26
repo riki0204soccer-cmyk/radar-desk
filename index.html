@@ -1,0 +1,1564 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#070b10">
+  <meta name="color-scheme" content="dark">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="RADAR DESK">
+  <meta name="description" content="手動トレードの作戦盤。TradingViewリアルタイムチャート、ロット計算、1月目標管理。残高はこの端末にのみ保存されます。">
+  <title>RADAR DESK</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <style>
+:root {
+  --bg: #070b10;
+  --bg-elev: #0c121a;
+  --card: #111a24;
+  --sub: #0e161f;
+  --line: #1e2a38;
+  --line-soft: #16202b;
+  --text: #e8eef4;
+  --muted: #8b9aab;
+  --dim: #5c6d7e;
+  --accent: #3ce0c8;
+  --accent-2: #7ab8ff;
+  --amber: #f0c14b;
+  --ok: #3ee08a;
+  --ng: #ff5d6c;
+  --shadow: 0 18px 48px -28px rgba(0, 0, 0, .75);
+  --radius: 16px;
+  --mono: ui-monospace, "SFMono-Regular", "Cascadia Mono", "Menlo", "Consolas", monospace;
+  --sans: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", ui-sans-serif, system-ui, sans-serif;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); }
+html { height: 100%; }
+body {
+  min-height: 100%;
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1.55;
+  letter-spacing: .01em;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-x: hidden;
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+input, select, textarea {
+  background: var(--sub);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 9px 11px;
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+  transition: border-color .2s, box-shadow .2s;
+}
+input:focus, select:focus, textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+textarea { min-height: 180px; resize: vertical; font-family: var(--mono); font-size: 12px; line-height: 1.45; }
+.bg-grid {
+  position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  background:
+    radial-gradient(900px 480px at 12% -10%, rgba(60, 224, 200, .07), transparent 55%),
+    radial-gradient(700px 420px at 100% 0%, rgba(122, 184, 255, .05), transparent 50%),
+    linear-gradient(to right, transparent 0, transparent 59px, rgba(255,255,255,.015) 60px),
+    linear-gradient(to bottom, transparent 0, transparent 59px, rgba(255,255,255,.015) 60px);
+  background-size: auto, auto, 60px 60px, 60px 60px;
+}
+.wrap { position: relative; z-index: 1; max-width: 1180px; margin: 0 auto; padding: 0 16px 56px; }
+.top {
+  position: sticky; top: 0; z-index: 20;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px;
+  padding: 10px 0 12px;
+  background: color-mix(in srgb, var(--bg) 86%, transparent);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--line-soft);
+}
+.top-mark { width: 52px; height: 52px; flex: 0 0 auto; display: block; }
+.brand { min-width: 0; }
+.brand .name {
+  font-weight: 800; letter-spacing: .22em; font-size: 15px; line-height: 1.1;
+}
+.brand .name em { color: var(--accent); font-style: normal; }
+.brand .tag {
+  margin-top: 3px;
+  font-family: var(--mono); font-size: 10px; letter-spacing: .14em;
+  color: var(--dim); text-transform: uppercase;
+}
+.chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; flex: 1; }
+.chip {
+  font-family: var(--mono); font-size: 10.5px; letter-spacing: .06em;
+  padding: 3px 9px; border-radius: 99px; border: 1px solid var(--line);
+  color: var(--muted); white-space: nowrap;
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.chip b { color: var(--text); font-weight: 600; }
+.dot {
+  width: 8px; height: 8px; border-radius: 50%; background: var(--ok);
+  display: inline-block; position: relative; flex: 0 0 auto;
+}
+.dot::after {
+  content: ""; position: absolute; inset: -4px; border-radius: 50%;
+  border: 2px solid var(--ok); animation: ring 1.8s ease-out infinite;
+}
+@keyframes ring { 0% { transform: scale(.5); opacity: .9; } 100% { transform: scale(1.7); opacity: 0; } }
+.clock { margin-left: auto; text-align: right; font-variant-numeric: tabular-nums; line-height: 1.15; }
+.clock .hm { font-size: 22px; font-weight: 800; letter-spacing: .02em; }
+.clock .sec { color: var(--dim); font-size: 14px; font-weight: 700; }
+.clock .dt { display: block; font-size: 11px; color: var(--dim); margin-top: 2px; }
+.scanline {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 1px; overflow: hidden;
+}
+.scanline i {
+  display: block; height: 100%; width: 28%;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  animation: sweep 3.6s linear infinite;
+}
+@keyframes sweep { from { transform: translateX(-120%); } to { transform: translateX(450%); } }
+
+.hero {
+  display: grid; grid-template-columns: 1fr; gap: 12px; margin-top: 16px;
+}
+@media (min-width: 900px) {
+  .hero { grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr); align-items: stretch; }
+}
+@media (max-width: 899px) {
+  .hero { display: flex; flex-direction: column; }
+  .hero > #chart-sec { order: -1; }
+}
+.card {
+  position: relative;
+  background: color-mix(in srgb, var(--card) 92%, transparent);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.card-pad { padding: 16px; }
+.k {
+  font-family: var(--mono); font-size: 10.5px; letter-spacing: .16em;
+  color: var(--dim); text-transform: uppercase;
+}
+.big { font-size: 30px; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.num { font-variant-numeric: tabular-nums; }
+.muted { color: var(--muted); }
+.dim { color: var(--dim); }
+.ok { color: var(--ok); }
+.ng { color: var(--ng); }
+.warn { color: var(--amber); }
+.accent { color: var(--accent); }
+
+.sec { margin-top: 32px; }
+.sh { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-bottom: 12px; }
+.sh h2 { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: .14em; }
+.sh .n {
+  font-family: var(--mono); font-size: 11px; color: var(--accent);
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  border-radius: 6px; padding: 1px 6px;
+}
+.sh .ja { font-size: 13px; color: var(--muted); }
+
+.banner {
+  display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center;
+  padding: 10px 12px; margin-bottom: 12px;
+  border-radius: 12px;
+  border: 1px dashed color-mix(in srgb, var(--accent) 45%, var(--line));
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+  font-size: 13px; color: var(--muted);
+}
+.banner b { color: var(--text); }
+
+.track { position: relative; height: 12px; border-radius: 99px; background: var(--sub); border: 1px solid var(--line-soft); }
+.fill {
+  position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 70%, #1a6), var(--accent));
+  transform-origin: left;
+  animation: growx 1.2s cubic-bezier(.2,.8,.2,1) both;
+}
+.ghost {
+  position: absolute; top: 0; bottom: 0; border-radius: 0 99px 99px 0;
+  background: color-mix(in srgb, var(--ok) 45%, transparent);
+  transform-origin: left;
+  animation: growx 1.2s .35s cubic-bezier(.2,.8,.2,1) both;
+}
+@keyframes growx { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.mark { position: absolute; top: -6px; bottom: -6px; width: 2px; border-radius: 2px; background: var(--dim); }
+.mark span {
+  position: absolute; top: 20px; left: 50%; transform: translateX(-50%);
+  white-space: nowrap; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums;
+}
+.mark.edge span { transform: translateX(-90%); }
+
+.mets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.met { padding: 10px 12px; border-radius: 12px; background: var(--sub); border: 1px solid var(--line-soft); }
+.met .v { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 2px; }
+.met .d { font-size: 11px; color: var(--dim); }
+
+.acct-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.field { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: var(--muted); }
+.field.span2 { grid-column: 1 / -1; }
+
+.tv-wrap { height: 420px; min-height: 300px; background: #0b1016; }
+@media (min-width: 900px) { .tv-wrap { height: 520px; } }
+.tv-toolbar {
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+  padding: 12px 14px 0;
+}
+.tv-toolbar .sym-select { width: auto; min-width: 160px; max-width: 100%; }
+.seg { display: inline-flex; flex-wrap: wrap; gap: 3px; padding: 3px; border-radius: 12px; background: var(--sub); border: 1px solid var(--line-soft); }
+.seg button {
+  padding: 6px 11px; border-radius: 9px; font-size: 12.5px; color: var(--muted);
+  transition: background .2s, color .2s, box-shadow .2s;
+}
+.seg button.on { background: var(--card); color: var(--text); box-shadow: 0 0 0 1px var(--line); }
+.seg button:hover { color: var(--text); }
+.quick { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 14px 10px; }
+.quick button, .btn, .btn-ghost, .btn-danger {
+  padding: 7px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+  border: 1px solid var(--line); color: var(--muted);
+  transition: border-color .2s, color .2s, background .2s, transform .2s;
+}
+.quick button.on, .quick button:hover, .btn:hover, .btn-ghost:hover {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+  color: var(--text);
+}
+.quick button.on {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--accent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent);
+}
+.btn {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 50%, var(--line));
+  color: var(--accent);
+}
+.btn-ghost { background: transparent; }
+.btn-danger { color: var(--ng); border-color: color-mix(in srgb, var(--ng) 45%, var(--line)); }
+.btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+
+.pos-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+@media (min-width: 560px) { .pos-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 980px) { .pos-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.pos-card {
+  padding: 12px; display: flex; flex-direction: column; gap: 6px;
+  transition: border-color .2s, transform .2s, box-shadow .2s;
+  cursor: pointer; width: 100%;
+}
+.pos-card:hover { border-color: color-mix(in srgb, var(--accent) 50%, var(--line)); transform: translateY(-2px); }
+.pos-card.on {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent), 0 12px 32px -16px color-mix(in srgb, var(--accent) 70%, transparent);
+}
+.badge {
+  font-family: var(--mono); font-size: 10px; letter-spacing: .1em;
+  padding: 1px 7px; border-radius: 6px; border: 1px solid currentColor;
+  display: inline-block;
+}
+.pos-card .row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.pos-card .sym { font-family: var(--mono); font-size: 15px; font-weight: 700; letter-spacing: .04em; }
+.empty {
+  padding: 22px 16px; text-align: center; color: var(--muted); font-size: 13.5px;
+  border: 1px dashed var(--line); border-radius: var(--radius); background: var(--sub);
+}
+
+.two { display: grid; grid-template-columns: 1fr; gap: 12px; }
+@media (min-width: 860px) { .two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.kv { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line-soft); font-size: 13.5px; }
+.kv:last-child { border-bottom: 0; }
+.kv .v { font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
+.pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 3px 10px; border-radius: 99px; font-size: 12px; font-weight: 700;
+}
+.warn-box, .ok-box, .ng-box {
+  margin-top: 8px; padding: 8px 10px; border-radius: 10px; font-size: 12.5px; font-weight: 600;
+}
+.warn-box { background: color-mix(in srgb, var(--amber) 12%, transparent); color: var(--amber); }
+.ng-box { background: color-mix(in srgb, var(--ng) 12%, transparent); color: var(--ng); }
+.ok-box { background: color-mix(in srgb, var(--ok) 12%, transparent); color: var(--ok); }
+
+.filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+.filters .search { flex: 1; min-width: 180px; }
+.table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+table.slots { width: 100%; border-collapse: collapse; font-size: 12.5px; min-width: 640px; }
+table.slots th, table.slots td {
+  text-align: left; padding: 8px 8px; border-bottom: 1px solid var(--line-soft);
+  vertical-align: top;
+}
+table.slots th {
+  font-family: var(--mono); font-size: 10.5px; letter-spacing: .1em;
+  color: var(--dim); text-transform: uppercase; font-weight: 600; position: sticky; top: 0;
+  background: var(--card);
+}
+table.slots td.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+table.slots tr:hover td { background: color-mix(in srgb, var(--accent) 5%, transparent); }
+.why { color: var(--dim); font-size: 11.5px; max-width: 420px; }
+.count { font-family: var(--mono); font-size: 12px; color: var(--accent); }
+
+.foot {
+  margin-top: 36px; padding-top: 14px; border-top: 1px solid var(--line-soft);
+  font-size: 12px; color: var(--dim); line-height: 1.7;
+}
+
+.modal-back {
+  position: fixed; inset: 0; z-index: 80;
+  background: rgba(0,0,0,.62);
+  backdrop-filter: blur(6px);
+  display: flex; align-items: flex-end; justify-content: center;
+  padding: 16px;
+}
+@media (min-width: 640px) { .modal-back { align-items: center; } }
+.modal {
+  width: min(560px, 100%);
+  max-height: min(88vh, 820px);
+  overflow: auto;
+  background: var(--bg-elev);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: 0 30px 80px -20px rgba(0,0,0,.7);
+  padding: 18px;
+}
+.modal h3 { margin: 0 0 4px; font-size: 16px; letter-spacing: .08em; }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.hidden { display: none !important; }
+.tv-fallback {
+  height: 100%; display: flex; align-items: center; justify-content: center;
+  color: var(--muted); text-align: center; padding: 24px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+@media (max-width: 390px) {
+  .wrap { padding: 0 12px 48px; }
+  .big { font-size: 26px; }
+  .clock .hm { font-size: 20px; }
+  .tv-wrap { height: 340px; }
+  .acct-grid, .mets { grid-template-columns: 1fr 1fr; }
+}
+
+#toast {
+  position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+  z-index: 100; background: var(--card); border: 1px solid var(--line);
+  color: var(--text); padding: 10px 16px; border-radius: 999px;
+  box-shadow: var(--shadow); font-size: 13px; max-width: 90vw;
+  pointer-events: none;
+}
+code { font-family: var(--mono); font-size: 12px; color: var(--accent-2); }
+
+  </style>
+</head>
+<body>
+<div class="bg-grid" aria-hidden="true"></div>
+<div class="wrap">
+  <header class="top">
+    <canvas id="hdr-radar" class="top-mark" width="52" height="52" aria-hidden="true"></canvas>
+    <div class="brand">
+      <div class="name">RADAR <em>DESK</em></div>
+      <div class="tag">WEB · LIVE CHART · LOCAL ONLY</div>
+    </div>
+    <div class="chips">
+      <span class="chip" id="chip-live"><span class="dot"></span><b>WATCHER</b></span>
+      <span class="chip" id="chip-slots"><b>160</b> SLOTS</span>
+      <span class="chip" id="chip-err"><b>0</b> ERRORS</span>
+      <span class="chip">GUARD <b>3×SPREAD / ¥5,000</b></span>
+      <span class="chip" id="chip-beat">SNAPSHOT</span>
+    </div>
+    <div class="clock" aria-live="polite">
+      <span class="hm" id="clock-hm">--:--</span><span class="sec" id="clock-sec">:--</span>
+      <span class="dt" id="clock-dt">JST</span>
+    </div>
+    <div class="scanline" aria-hidden="true"><i></i></div>
+  </header>
+
+  <div class="banner hidden" id="neutral-banner">
+    <b>公開しても安全な未設定表示です。</b>
+    <span>残高・保有ポジションはHTMLに書いていません。初回は <code>chairman_seed.private.json</code> を取り込み、この端末のブラウザにだけ保存されます（Grok使用量ゼロ）。</span>
+    <button type="button" class="btn" id="btn-io-banner">JSONを取り込む</button>
+  </div>
+
+  <section class="hero">
+    <div class="card card-pad">
+      <div class="k">Mission · 1月の目標</div>
+      <div style="display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 10px;margin-top:6px">
+        <span class="big" id="mission-balance">未設定</span>
+        <span class="muted">→ ¥100,000 マスト → ¥200,000 挑戦</span>
+      </div>
+      <div class="muted" id="mission-sub" style="font-size:12.5px;margin-top:4px"></div>
+      <div style="padding:14px 4px 28px">
+        <div class="track" id="goal-track"></div>
+      </div>
+      <div class="mets">
+        <div class="met"><div class="k">含み損益</div><div class="v" id="met-pnl">—</div><div class="d" id="met-pnl-sub">未設定</div></div>
+        <div class="met"><div class="k">有効額（概算）</div><div class="v num" id="met-equity">—</div><div class="d">残高 + クレジット + 含み損益</div></div>
+        <div class="met"><div class="k">クレジット</div><div class="v num" id="met-credit">—</div><div class="d">目標計算には含めません</div></div>
+        <div class="met"><div class="k">保有ポジション</div><div class="v" id="met-pos">0本</div><div class="d">上限目安 2〜3本</div></div>
+      </div>
+      <div class="acct-grid">
+        <label class="field">残高（円）<input id="inp-balance" type="number" inputmode="decimal" placeholder="未設定"></label>
+        <label class="field">クレジット（円）<input id="inp-credit" type="number" inputmode="decimal" placeholder="未設定"></label>
+        <label class="field">元金（円）<input id="inp-principal" type="number" inputmode="decimal"></label>
+        <label class="field">マスト目標（円）<input id="inp-must" type="number" inputmode="decimal"></label>
+        <label class="field span2">挑戦目標（円）<input id="inp-stretch" type="number" inputmode="decimal"></label>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn-ghost" id="btn-io">JSON 取り込み / 書き出し</button>
+      </div>
+    </div>
+
+    <div class="card" id="chart-sec">
+      <div class="tv-toolbar">
+        <div>
+          <div class="k">Live chart · TradingView</div>
+          <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap">
+            <b id="tv-symbol-label" style="font-family:var(--mono);font-size:18px">GOLD</b>
+            <span class="dim" id="tv-symbol-sub" style="font-size:12px"></span>
+          </div>
+        </div>
+        <div class="actions">
+          <select id="tv-symbol" class="sym-select" aria-label="チャート銘柄"></select>
+          <div class="seg" role="tablist" aria-label="時間足">
+            <button type="button" data-tf="15m">15m</button>
+            <button type="button" data-tf="1h" class="on">1h</button>
+            <button type="button" data-tf="4h">4h</button>
+            <button type="button" data-tf="1D">1D</button>
+          </div>
+        </div>
+      </div>
+      <div class="quick" id="quick-pos" aria-label="保有銘柄クイック切替"></div>
+      <div id="tv-host" class="tv-wrap"></div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="sh">
+      <span class="n">01</span>
+      <h2>POSITIONS</h2>
+      <span class="ja">この端末に保存した保有。カードを押すとチャートが切り替わります</span>
+      <button type="button" class="btn" id="btn-add-pos" style="margin-left:auto">＋ 追加</button>
+    </div>
+    <div class="pos-grid" id="pos-grid"></div>
+  </section>
+
+  <section class="sec">
+    <div class="sh">
+      <span class="n">02</span>
+      <h2>CALCULATOR</h2>
+      <span class="ja">MT5実スプレッド込みのロット計算（26銘柄・3倍ガード）</span>
+    </div>
+    <div class="two">
+      <div class="card card-pad">
+        <label class="field">銘柄（MT5表記）
+          <select id="calc-symbol"></select>
+        </label>
+        <div class="btn-row">
+          <button type="button" class="btn-ghost" id="btn-use-chart">チャート銘柄を使う</button>
+        </div>
+        <label class="field" style="margin-top:10px">損切り幅（価格差）
+          <input id="calc-sl" type="number" inputmode="decimal" step="any" placeholder="例: 0.258">
+        </label>
+        <label class="field" style="margin-top:10px">許容損失（円）
+          <input id="calc-risk" type="number" inputmode="decimal" step="any">
+        </label>
+        <div class="dim" id="calc-meta" style="font-size:12px;margin-top:10px"></div>
+      </div>
+      <div class="card card-pad">
+        <div class="k">Result</div>
+        <div id="calc-result" style="margin-top:4px"></div>
+        <div class="dim" style="font-size:11.5px;margin-top:12px">有効SL幅 = SL幅 + MT5実スプレッド。ロットは 0.01 刻み切捨て。円換算は参照レート（USD 159.3・EUR 174.8・GBP 208.9・AUD 105.6・CAD 112.0・CHF 191.0・NZD 87.3）。利確額の概算は値幅のみ（スプレッドなし）。最終確認は MT5 で。</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="sh">
+      <span class="n">03</span>
+      <h2>WATCHLIST</h2>
+      <span class="ja">監視160枠エクスプローラー</span>
+      <span class="count" id="slot-count"></span>
+    </div>
+    <div class="card card-pad">
+      <div class="filters">
+        <input class="search" id="slot-q" type="search" placeholder="銘柄・時間足・戦略名・ID・メモで検索" aria-label="監視枠を検索">
+        <select id="slot-tf" aria-label="時間足で絞り込み" style="width:auto">
+          <option value="all">すべての時間足</option>
+          <option value="2m">2m</option>
+          <option value="5m">5m</option>
+          <option value="15m">15m</option>
+          <option value="1h">1h</option>
+          <option value="4h">4h</option>
+          <option value="1d">1d</option>
+        </select>
+        <select id="slot-cat" aria-label="カテゴリで絞り込み" style="width:auto">
+          <option value="all">すべてのカテゴリ</option>
+          <option value="metal">貴金属・原油</option>
+          <option value="index">株価指数</option>
+          <option value="fx">FX</option>
+        </select>
+      </div>
+      <div class="table-wrap">
+        <table class="slots">
+          <thead>
+            <tr>
+              <th>銘柄</th>
+              <th>時間足</th>
+              <th>戦略</th>
+              <th>種別</th>
+              <th>メモ</th>
+            </tr>
+          </thead>
+          <tbody id="slot-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <div>チャートは TradingView 公式埋め込みです。配信元は XM MT5 と異なるため、わずかな価格差・スプレッド差が出ます。発注と決済の最終確認は必ず MT5 で行ってください。</div>
+    <div>残高・クレジット・保有ポジションはサーバーに送らず、この端末のブラウザ（localStorage）にだけ保存します。公開用HTMLには個人数字を直書きしていません。シードJSON（chairman_seed.private.json）は公開リポジトリや Pages に置かないでください。</div>
+    <div>監視稼働のチップは config.json / status.json を埋め込んだ試作スナップショットです。リアルタイムの監視状態そのものではありません。</div>
+  </footer>
+</div>
+
+<div id="io-modal" class="modal-back hidden" role="dialog" aria-modal="true" aria-labelledby="io-title">
+  <div class="modal">
+    <h3 id="io-title">JSON 取り込み / 書き出し</h3>
+    <p class="muted" style="margin:6px 0 0;font-size:13px">初回は <b>chairman_seed.private.json</b> の中身を貼って「取り込む」を押すと、残高と4本の保有がこの端末にだけ反映されます。公開ページには上げないでください。</p>
+    <label class="field" style="margin-top:12px">JSON
+      <textarea id="io-text" spellcheck="false"></textarea>
+    </label>
+    <div class="btn-row">
+      <button type="button" class="btn" id="btn-import">取り込む</button>
+      <button type="button" class="btn-ghost" id="btn-export">ファイルに書き出す</button>
+      <button type="button" class="btn-ghost" id="btn-copy">コピー</button>
+      <button type="button" class="btn-danger" id="btn-clear">端末データを消去</button>
+      <button type="button" class="btn-ghost" id="btn-io-close" style="margin-left:auto">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<div id="pos-modal" class="modal-back hidden" role="dialog" aria-modal="true" aria-labelledby="pos-modal-title">
+  <div class="modal">
+    <h3 id="pos-modal-title">ポジションを追加</h3>
+    <div class="form-grid">
+      <label class="field">銘柄<select id="pos-symbol"></select></label>
+      <label class="field">方向
+        <select id="pos-side">
+          <option value="LONG">LONG</option>
+          <option value="SHORT">SHORT</option>
+        </select>
+      </label>
+      <label class="field">ロット<input id="pos-lot" type="number" inputmode="decimal" step="0.01"></label>
+      <label class="field">建値（Entry）<input id="pos-entry" type="number" inputmode="decimal" step="any"></label>
+      <label class="field">損切り（SL）<input id="pos-sl" type="number" inputmode="decimal" step="any"></label>
+      <label class="field">利確（TP）<input id="pos-tp" type="number" inputmode="decimal" step="any"></label>
+      <label class="field">目標（任意）<input id="pos-target" type="number" inputmode="decimal" step="any"></label>
+      <label class="field">現在値（Mark）<input id="pos-mark" type="number" inputmode="decimal" step="any"></label>
+      <label class="field span2">MT5の含み損益（円・任意）<input id="pos-pnl" type="number" inputmode="decimal" step="any" placeholder="空欄なら建値と現在値から概算"></label>
+      <label class="field span2">決済予定<input id="pos-exit" type="text" placeholder="例: 11/27（金）07:05 JST"></label>
+      <label class="field span2">メモ<input id="pos-note" type="text" placeholder="戦略名や補足"></label>
+    </div>
+    <div class="btn-row">
+      <button type="button" class="btn" id="btn-pos-save">保存</button>
+      <button type="button" class="btn-ghost" id="btn-pos-cancel">キャンセル</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="hidden" role="status" aria-live="polite"></div>
+
+<script type="application/json" id="radar-data">{"meta":{"poll_seconds":60,"risk_budget_jpy":1000,"max_min_lot_loss_jpy":5000,"min_sl_to_spread_ratio":3.0,"fx_jpy_fallbacks":{"USDJPY":159.3,"EURJPY":174.8,"GBPJPY":208.9,"AUDJPY":105.6,"CADJPY":112.0,"CHFJPY":191.0,"NZDJPY":87.3}},"status_snapshot":{"bot":"RADAR","role":"manual-trade-watcher","updated_at":"2026-11-26 21:38:19 JST","pid":189197,"mode":"daemon","phase":"sleep","poll_seconds":60,"evaluated":160,"alerts":14,"approaching":8,"entry_signal":6,"suppressed_status":8,"suppressed_loss":4,"suppressed_tight_sl":0,"passing_entry":2,"errors":0,"last_cycle_jst":"2026-11-26 21:37:39 JST","notify_statuses":["ENTRY_SIGNAL"],"max_min_lot_loss_jpy":5000,"min_sl_to_spread_ratio":3.0,"heartbeat_jst":"2026-11-26 21:38:19 JST"},"specs":{"GOLD":{"internal":["GOLD"],"typical_spread":0.55,"lot_units":100,"quote_ccy":"USD","basis_offset":-22.38,"min_lot":0.01,"digits":2,"feed_note":"Yahoo GC=F（COMEX金先物）。AURUM/GMO_MT5 paper_trader と同じ公開フィード。","category":"metal","slots":29},"SILVER":{"internal":["SILVER"],"typical_spread":0.071,"lot_units":5000,"quote_ccy":"USD","basis_offset":0.0,"min_lot":0.01,"digits":3,"feed_note":"Yahoo SI=F（COMEX銀先物）。GMO_MT5 と同じ公開フィード。","category":"metal","slots":9},"OILCash":{"internal":["WTI"],"typical_spread":0.05,"lot_units":100,"quote_ccy":"USD","basis_offset":0.94,"min_lot":0.01,"digits":2,"feed_note":"Yahoo CL=F（NYMEX WTI先物）。GMO_MT5 と同じ公開フィード。","category":"metal","slots":7},"US100Cash":{"internal":["US100"],"typical_spread":2.9,"lot_units":1,"quote_ccy":"USD","basis_offset":0.0,"min_lot":0.01,"digits":2,"feed_note":"Yahoo NQ=F（CME E-mini Nasdaq100先物）。AURUM と同じ公開フィード。","category":"index","slots":19},"US500Cash":{"internal":["US500"],"typical_spread":0.8,"lot_units":1,"quote_ccy":"USD","basis_offset":0.0,"min_lot":0.1,"digits":2,"feed_note":"Yahoo ES=F（CME E-mini S&P500先物）。AURUM と同じ公開フィード。","category":"index","slots":18},"JP225Cash":{"internal":["JP225","JP225CASH"],"typical_spread":10.0,"lot_units":100,"quote_ccy":"JPY","basis_offset":0.0,"min_lot":0.01,"digits":0,"feed_note":"Yahoo NIY=F（CME日経225円建て先物）。GMO_MT5 と同じ公開フィード。","category":"index","slots":21},"GER40Cash":{"internal":["GER40"],"typical_spread":2.86,"lot_units":1,"quote_ccy":"EUR","basis_offset":0.0,"min_lot":0.01,"digits":2,"feed_note":"Yahoo ^GDAXI（DAX現金指数）。GER40日足手法用。","category":"index","slots":3},"UK100Cash":{"internal":["UK100"],"typical_spread":2.5,"lot_units":1,"quote_ccy":"GBP","basis_offset":0.0,"min_lot":0.01,"digits":2,"feed_note":"Yahoo ^FTSE（FTSE100現金指数）。UK100日足手法用。","category":"index","slots":1},"USDJPY":{"internal":["USDJPY"],"typical_spread":0.026,"lot_units":100000,"quote_ccy":"JPY","basis_offset":0.0,"min_lot":0.01,"digits":3,"feed_note":"GMOコインFX公開API ticker/klines。MAJOR/X_note paper_fx と同じ公開フィード。","category":"fx","slots":15},"EURJPY":{"internal":["EURJPY"],"typical_spread":0.031,"lot_units":100000,"quote_ccy":"JPY","basis_offset":0.0,"min_lot":0.01,"digits":3,"feed_note":"GMOコインFX公開API ticker/klines（EUR_JPY）。","category":"fx","slots":3},"GBPJPY":{"internal":["GBPJPY"],"typical_spread":0.036,"lot_units":100000,"quote_ccy":"JPY","basis_offset":0.0,"min_lot":0.01,"digits":3,"feed_note":"GMOコインFX公開API ticker/klines（GBP_JPY）。","category":"fx","slots":4},"AUDJPY":{"internal":["AUDJPY"],"typical_spread":0.035,"lot_units":100000,"quote_ccy":"JPY","basis_offset":0.0,"min_lot":0.01,"digits":3,"feed_note":"GMOコインFX公開API ticker/klines（AUD_JPY）。","category":"fx","slots":5},"NZDJPY":{"internal":["NZDJPY"],"typical_spread":0.035,"lot_units":100000,"quote_ccy":"JPY","basis_offset":0.0,"min_lot":0.01,"digits":3,"feed_note":"GMOコインFX公開API ticker/klines（NZD_JPY）。","category":"fx","slots":1},"CADJPY":{"internal":["CADJPY"],"typical_spread":0.043,"lot_units":100000,"quote_ccy":"JPY","basis_offset":0.0,"min_lot":0.01,"digits":3,"feed_note":"GMOコインFX公開API ticker/klines（CAD_JPY）。","category":"fx","slots":1},"CHFJPY":{"internal":["CHFJPY"],"typical_spread":0.039,"lot_units":100000,"quote_ccy":"JPY","basis_offset":0.0,"min_lot":0.01,"digits":3,"feed_note":"GMOコインFX公開API ticker/klines（CHF_JPY）。","category":"fx","slots":2},"EURUSD":{"internal":["EURUSD"],"typical_spread":0.0002,"lot_units":100000,"quote_ccy":"USD","basis_offset":0.0,"min_lot":0.01,"digits":5,"feed_note":"GMOコインFX公開API ticker/klines（EUR_USD）。","category":"fx","slots":7},"GBPUSD":{"internal":["GBPUSD"],"typical_spread":0.00025,"lot_units":100000,"quote_ccy":"USD","basis_offset":0.0,"min_lot":0.01,"digits":5,"feed_note":"GMOコインFX公開API ticker/klines（GBP_USD）。","category":"fx","slots":2},"AUDUSD":{"internal":["AUDUSD"],"typical_spread":0.00025,"lot_units":100000,"quote_ccy":"USD","basis_offset":0.0,"min_lot":0.01,"digits":5,"feed_note":"GMOコインFX公開API ticker/klines（AUD_USD）。","category":"fx","slots":3},"NZDUSD":{"internal":["NZDUSD"],"typical_spread":0.0003,"lot_units":100000,"quote_ccy":"USD","basis_offset":0.0,"min_lot":0.01,"digits":5,"feed_note":"GMOコインFX公開API ticker/klines（NZD_USD）。","category":"fx","slots":1},"USDCAD":{"internal":["USDCAD"],"typical_spread":0.00031,"lot_units":100000,"quote_ccy":"CAD","basis_offset":0.0,"min_lot":0.01,"digits":5,"feed_note":"Yahoo USDCAD=X（GMO公開APIに無いFXペア）。","category":"fx","slots":2},"EURGBP":{"internal":["EURGBP"],"typical_spread":0.00024,"lot_units":100000,"quote_ccy":"GBP","basis_offset":0.0,"min_lot":0.01,"digits":5,"feed_note":"GMOコインFX公開API ticker/klines（EUR_GBP）。","category":"fx","slots":1},"EURAUD":{"internal":["EURAUD"],"typical_spread":0.00037,"lot_units":100000,"quote_ccy":"AUD","basis_offset":0.0,"min_lot":0.01,"digits":5,"feed_note":"Yahoo EURAUD=X（GMO公開APIに無いFXペア）。","category":"fx","slots":1},"GBPAUD":{"internal":["GBPAUD"],"typical_spread":0.00049,"lot_units":100000,"quote_ccy":"AUD","basis_offset":0.0,"min_lot":0.01,"digits":5,"feed_note":"Yahoo GBPAUD=X（GMO公開APIに無いFXペア）。","category":"fx","slots":1},"GBPCHF":{"internal":["GBPCHF"],"typical_spread":0.00045,"lot_units":100000,"quote_ccy":"CHF","basis_offset":0.0,"min_lot":0.01,"digits":5,"feed_note":"Yahoo GBPCHF=X（GMO公開APIに無いFXペア）。","category":"fx","slots":1},"AUDCAD":{"internal":["AUDCAD"],"typical_spread":0.00039,"lot_units":100000,"quote_ccy":"CAD","basis_offset":0.0,"min_lot":0.01,"digits":5,"feed_note":"GMOコインFX公開API ticker/klines（AUD_CAD）。","category":"fx","slots":2},"AUDNZD":{"internal":["AUDNZD"],"typical_spread":0.00043,"lot_units":100000,"quote_ccy":"NZD","basis_offset":0.0,"min_lot":0.01,"digits":5,"feed_note":"GMOコインFX公開API ticker/klines（AUD_NZD）。","category":"fx","slots":1}},"strategies":[{"id":"analysis_kgw_h4sr_hl_b_gold_1h_v1","name":"キタガワ3条件 B 安値側損切り2R","symbol":"GOLD","mt5":"GOLD","tf":"1h","kind":"kgw_h4sr_hl","enabled":true,"why":"ORACLE v1.4 ふるい○（S1/S2/S3）。kgw B 4銘柄プールのGOLDレッグ。週1.68回、検証外PF 1.53。ペーパー中（AURUM）。","params":{"variant":"b","lookback":60,"zone_atr":0.5,"touches":2,"sl_atr":0.5,"rr":2.0,"chase_atr":1.0,"sl_mode":"farther","tp_mode":"rr"},"cooldown":60},{"id":"analysis_kgw_h4sr_hl_b_us500_1h_v1","name":"キタガワ3条件 B 安値側損切り2R","symbol":"US500","mt5":"US500Cash","tf":"1h","kind":"kgw_h4sr_hl","enabled":true,"why":"ORACLE v1.4 ふるい○。kgw B 4銘柄プールのUS500レッグ。週1.48回、検証外PF 1.16。ペーパー中（AURUM）。","params":{"variant":"b","lookback":60,"zone_atr":0.5,"touches":2,"sl_atr":0.5,"rr":2.0,"chase_atr":1.0,"sl_mode":"farther","tp_mode":"rr"},"cooldown":60},{"id":"analysis_kgw_h4sr_hl_b_us100_1h_v1","name":"キタガワ3条件 B 安値側損切り2R","symbol":"US100","mt5":"US100Cash","tf":"1h","kind":"kgw_h4sr_hl","enabled":true,"why":"ORACLE v1.4 ふるい○。kgw B 4銘柄プールのUS100レッグ。週1.70回（監視対象で最高頻度）、検証外PF 1.31。ペーパー中（AURUM）。","params":{"variant":"b","lookback":60,"zone_atr":0.5,"touches":2,"sl_atr":0.5,"rr":2.0,"chase_atr":1.0,"sl_mode":"farther","tp_mode":"rr"},"cooldown":60},{"id":"analysis_kgw_h4sr_hl_b_usdjpy_1h_v1","name":"キタガワ3条件 B 安値側損切り2R","symbol":"USDJPY","mt5":"USDJPY","tf":"1h","kind":"kgw_h4sr_hl","enabled":true,"why":"kgw B のUSDJPYレッグ。ルール・パラメータはGOLD/US500/US100のv1.4合格3本と同一。4銘柄プール（予約ID analysis_kgw_h4sr_hl_b_pool_1h_v1）に入れると合算で約5週/30回。MAJORは二重計上回避のためこのプールを回さない。","params":{"variant":"b","lookback":60,"zone_atr":0.5,"touches":2,"sl_atr":0.5,"rr":2.0,"chase_atr":1.0,"sl_mode":"farther","tp_mode":"rr"},"cooldown":60},{"id":"analysis_b3_ema821_h4sr_pool_1h_v1","name":"EMA8/21 B＋4時間帯","symbol":"GOLD","mt5":"GOLD","tf":"1h","kind":"ema821_h4sr","enabled":true,"why":"ORACLE v1.4 ふるい○の4銘柄プール（週1.25回、検証外PF 2.38）。AURUMがGOLD/US500/US100をペーパー中。","params":{"sl_atr":1.5,"rr":1.5,"h4_zone":0.3,"lookback":60,"touches":2,"exit_cross":false},"cooldown":60},{"id":"analysis_b3_ema821_h4sr_pool_1h_v1","name":"EMA8/21 B＋4時間帯","symbol":"US500","mt5":"US500Cash","tf":"1h","kind":"ema821_h4sr","enabled":true,"why":"同上。US500レッグ。","params":{"sl_atr":1.5,"rr":1.5,"h4_zone":0.3,"lookback":60,"touches":2,"exit_cross":false},"cooldown":60},{"id":"analysis_b3_ema821_h4sr_pool_1h_v1","name":"EMA8/21 B＋4時間帯","symbol":"US100","mt5":"US100Cash","tf":"1h","kind":"ema821_h4sr","enabled":true,"why":"同上。US100レッグ。","params":{"sl_atr":1.5,"rr":1.5,"h4_zone":0.3,"lookback":60,"touches":2,"exit_cross":false},"cooldown":60},{"id":"analysis_kgw3_ema821_h4sr_usdjpy_1h_v1","name":"EMA8/21 B＋4時間帯","symbol":"USDJPY","mt5":"USDJPY","tf":"1h","kind":"ema821_h4sr","enabled":true,"why":"ORACLE v1.4 ふるい○。プールと同じルール・パラメータのUSDJPY単体（MAJORペーパー中、検証外PF 3.07）。","params":{"sl_atr":1.5,"rr":1.5,"h4_zone":0.3,"lookback":60,"touches":2,"exit_cross":false},"cooldown":60},{"id":"analysis_ibs_long_gold_1d_v1","name":"IBS買いのみ（翌始値→翌々始値、SL2ATR）","symbol":"GOLD","mt5":"GOLD","tf":"1d","kind":"ibs_long","enabled":true,"why":"ORACLE v1.4 ふるい○。GOLD日足IBS買い。週0.79回、検証外PF 1.19。日足接近の監視向き。","params":{"sides":"long","ibs_long":0.2,"sl_atr":2.0,"vix_filter":false},"cooldown":180},{"id":"analysis_ibs_long_us500_1d_v1","name":"IBS買いのみ（翌始値→翌々始値、SL2ATR）","symbol":"US500","mt5":"US500Cash","tf":"1d","kind":"ibs_long","enabled":true,"why":"ORACLE v1.4 ふるい○。US500日足IBS買い。週0.73回、検証外PF 1.43。ペーパー中（AURUM）。","params":{"sides":"long","ibs_long":0.2,"sl_atr":2.0,"vix_filter":false},"cooldown":180},{"id":"analysis_ibs_long_us100_1d_v1","name":"IBS買いのみ（翌始値→翌々始値、SL2ATR）","symbol":"US100","mt5":"US100Cash","tf":"1d","kind":"ibs_long","enabled":true,"why":"ORACLE v1.4 ふるい○。US100日足IBS買い。週0.74回、検証外PF 1.49。ペーパー中（AURUM）。","params":{"sides":"long","ibs_long":0.2,"sl_atr":2.0,"vix_filter":false},"cooldown":180},{"id":"analysis_b3_nakane_gotobi_shift_usdjpy_5m_v1","name":"仲値＋ゴトーシフト","symbol":"USDJPY","mt5":"USDJPY","tf":"5m","kind":"nakane_gotobi","enabled":true,"why":"ORACLE v1.4 ふるい○の銘柄固有型（仲値はS3免除だがS1/S2の厳しい基準を通過）。週1.25回、検証外PF 2.07。8:00-9:55 JSTのドル円仲値ロング、ゴトー日は休日シフト。MAJORペーパー中。","params":{"start_hm":[8,0],"end_hm":[9,55],"sl_kind":"pip","sl_val":0.2,"confirm":false,"gotobi":"shift","side":1},"cooldown":30},{"id":"trend_ema10_50_atr2_xauusd_1d_v1","name":"トレンドフォロー（EMAクロス+SMA200） EMA10/50 ATR×2.0","symbol":"GOLD","mt5":"GOLD","tf":"1d","kind":"trend_ema_sma","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 2.91、検証外損益 41.0%、検証外 22.0回。","params":{"fast":10,"slow":50,"atr_mult":2.0},"cooldown":180},{"id":"donchian_n20_atr3_xauusd_1d_v1","name":"ドンチャン・ブレイクアウト N20 ATR×3.0","symbol":"GOLD","mt5":"GOLD","tf":"1d","kind":"donchian","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 1.17、検証外損益 8.3%、検証外 54.0回。","params":{"n":20,"atr_mult":3.0},"cooldown":180},{"id":"pullback_ema20_atr1_xauusd_1d_sub2019_now_v1","name":"押し目・戻り（上位足トレンド+拒否足）","symbol":"GOLD","mt5":"GOLD","tf":"1d","kind":"pullback","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 1.76、検証外損益 15.9%、検証外 20.0回。","params":{"ema_len":20,"atr_buf":1.0,"tp_r":2.0},"cooldown":180},{"id":"donchian_n20_atr3_xauusd_4h_v1","name":"ドンチャン・ブレイクアウト N20 ATR×3.0","symbol":"GOLD","mt5":"GOLD","tf":"4h","kind":"donchian","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 1.29、検証外損益 3.8%、検証外 31.0回。","params":{"n":20,"atr_mult":3.0},"cooldown":120},{"id":"pullback_ema20_atr0p5_xauusd_4h_v1","name":"押し目・戻り（上位足トレンド+拒否足）","symbol":"GOLD","mt5":"GOLD","tf":"4h","kind":"pullback","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 1.31、検証外損益 1.7%、検証外 22.0回。","params":{"ema_len":20,"atr_buf":0.5,"tp_r":2.0},"cooldown":120},{"id":"trend_ema10_100_atr2p5_xauusd_1h_v1","name":"トレンドフォロー（EMAクロス+SMA200） EMA10/100 ATR×2.5","symbol":"GOLD","mt5":"GOLD","tf":"1h","kind":"trend_ema_sma","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 1.94、検証外損益 12.6%、検証外 34.0回。","params":{"fast":10,"slow":100,"atr_mult":2.5},"cooldown":60},{"id":"donchian_n55_atr2_xauusd_1h_nxo_v1","name":"ドンチャン・ブレイクアウト N55 ATR×2.0","symbol":"GOLD","mt5":"GOLD","tf":"1h","kind":"donchian","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 1.34、検証外損益 10.2%、検証外 64.0回。 next_open優先。","params":{"n":55,"atr_mult":2.0},"cooldown":60},{"id":"pullback_ema20_atr1_xagusd_1d_v1","name":"押し目・戻り（上位足トレンド+拒否足）","symbol":"SILVER","mt5":"SILVER","tf":"1d","kind":"pullback","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 1.27、検証外損益 8.7%、検証外 55.0回。","params":{"ema_len":20,"atr_buf":1.0,"tp_r":2.0},"cooldown":180},{"id":"donchian_n20_atr3_xagusd_4h_nxo_v1","name":"ドンチャン・ブレイクアウト N20 ATR×3.0","symbol":"SILVER","mt5":"SILVER","tf":"4h","kind":"donchian","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 1.55、検証外損益 8.0%、検証外 28.0回。 next_open優先。","params":{"n":20,"atr_mult":3.0},"cooldown":120},{"id":"pullback_ema20_atr0p5_xagusd_4h_v1","name":"押し目・戻り（上位足トレンド+拒否足）","symbol":"SILVER","mt5":"SILVER","tf":"4h","kind":"pullback","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 1.3、検証外損益 8.4%、検証外 21.0回。","params":{"ema_len":20,"atr_buf":0.5,"tp_r":2.0},"cooldown":120},{"id":"trend_ema10_100_atr2_xagusd_1h_v1","name":"トレンドフォロー（EMAクロス+SMA200） EMA10/100 ATR×2.0","symbol":"SILVER","mt5":"SILVER","tf":"1h","kind":"trend_ema_sma","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 1.71、検証外損益 10.9%、検証外 42.0回。","params":{"fast":10,"slow":100,"atr_mult":2.0},"cooldown":60},{"id":"donchian_n55_atr2_xagusd_1h_v1","name":"ドンチャン・ブレイクアウト N55 ATR×2.0","symbol":"SILVER","mt5":"SILVER","tf":"1h","kind":"donchian","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 1.11、検証外損益 8.9%、検証外 62.0回。","params":{"n":55,"atr_mult":2.0},"cooldown":60},{"id":"trend_ema10_50_atr2_xtiusd_1d_v1","name":"トレンドフォロー（EMAクロス+SMA200） EMA10/50 ATR×2.0","symbol":"WTI","mt5":"OILCash","tf":"1d","kind":"trend_ema_sma","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 1.27、検証外損益 9.0%、検証外 28.0回。","params":{"fast":10,"slow":50,"atr_mult":2.0},"cooldown":180},{"id":"pullback_ema20_atr0p5_xtiusd_1d_v1","name":"押し目・戻り（上位足トレンド+拒否足）","symbol":"WTI","mt5":"OILCash","tf":"1d","kind":"pullback","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 1.15、検証外損益 17.4%、検証外 71.0回。","params":{"ema_len":20,"atr_buf":0.5,"tp_r":2.0},"cooldown":180},{"id":"rsi_os25_ob75_atr1p5_jp225_1d_v1","name":"RSI逆張り","symbol":"JP225","mt5":"JP225Cash","tf":"1d","kind":"rsi_revert","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 1.16、検証外損益 5.4%、検証外 21.0回。","params":{"os_lvl":25,"ob_lvl":75,"atr_mult":1.5},"cooldown":180},{"id":"trend_ema10_50_atr2p5_us500_1d_v1","name":"トレンドフォロー（EMAクロス+SMA200） EMA10/50 ATR×2.5","symbol":"US500","mt5":"US500Cash","tf":"1d","kind":"trend_ema_sma","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 1.67、検証外損益 6.4%、検証外 20.0回。","params":{"fast":10,"slow":50,"atr_mult":2.5},"cooldown":180},{"id":"pullback_ema50_atr1_us500_1d_nxo_v1","name":"押し目・戻り（上位足トレンド+拒否足）","symbol":"US500","mt5":"US500Cash","tf":"1d","kind":"pullback","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 1.12、検証外損益 4.9%、検証外 36.0回。 next_open優先。","params":{"ema_len":50,"atr_buf":1.0,"tp_r":2.0},"cooldown":180},{"id":"trend_ema20_50_atr2_us100_1d_nxo_v1","name":"トレンドフォロー（EMAクロス+SMA200） EMA20/50 ATR×2.0","symbol":"US100","mt5":"US100Cash","tf":"1d","kind":"trend_ema_sma","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 1.26、検証外損益 4.3%、検証外 21.0回。 next_open優先。","params":{"fast":20,"slow":50,"atr_mult":2.0},"cooldown":180},{"id":"donchian_n55_atr2_us100_1d_v1","name":"ドンチャン・ブレイクアウト N55 ATR×2.0","symbol":"US100","mt5":"US100Cash","tf":"1d","kind":"donchian","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 1.43、検証外損益 8.7%、検証外 32.0回。","params":{"n":55,"atr_mult":2.0},"cooldown":180},{"id":"tsmom_lb252_atr4_xauusd_1d_v1","name":"時系列モメンタム（TSMOM 12か月）","symbol":"GOLD","mt5":"GOLD","tf":"1d","kind":"tsmom","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 1.35、検証外損益 6.2%、検証外 53.0回。","params":{"lookback":252,"atr_mult":4.0},"cooldown":180},{"id":"tsmom_lb252_atr4_jp225_1d_v1","name":"時系列モメンタム（TSMOM 12か月）","symbol":"JP225","mt5":"JP225Cash","tf":"1d","kind":"tsmom","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 1.08、検証外損益 3.4%、検証外 48.0回。","params":{"lookback":252,"atr_mult":4.0},"cooldown":180},{"id":"tsmom_lb252_atr4_us500_1d_v1","name":"時系列モメンタム（TSMOM 12か月）","symbol":"US500","mt5":"US500Cash","tf":"1d","kind":"tsmom","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 1.46、検証外損益 5.9%、検証外 52.0回。","params":{"lookback":252,"atr_mult":4.0},"cooldown":180},{"id":"tsmom_lb252_atr4_us100_1d_v1","name":"時系列モメンタム（TSMOM 12か月）","symbol":"US100","mt5":"US100Cash","tf":"1d","kind":"tsmom","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 1.21、検証外損益 2.3%、検証外 54.0回。","params":{"lookback":252,"atr_mult":4.0},"cooldown":180},{"id":"mtf_scalp_2m_pbema20_engulfing_h1ema50_m15ema20_lonny_xauusd_nxo_v1","name":"GOLD 2分足MTFスキャル","symbol":"GOLD","mt5":"GOLD","tf":"2m","kind":"mtf_scalp","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 2.59、検証外損益 3.3%、検証外 39.0回。 next_open優先。","params":{},"cooldown":30},{"id":"st_atr10x3_lc_xauusd_1d_v1","name":"Supertrend（ATR10×3）","symbol":"GOLD","mt5":"GOLD","tf":"1d","kind":"supertrend","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 2.79、検証外損益 49.8%、検証外 45.0回。","params":{"long_only":true},"cooldown":180},{"id":"macd_12269_l_sma200_xauusd_1d_v1","name":"MACD（12,26,9） ロングSMA200","symbol":"GOLD","mt5":"GOLD","tf":"1d","kind":"macd","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 1.66、検証外損益 14.7%、検証外 82.0回。","params":{"long_sma200":true},"cooldown":180},{"id":"keltner_m1p5_xauusd_1d_v1","name":"ケルトナー・チャネル・ブレイク m1.5","symbol":"GOLD","mt5":"GOLD","tf":"1d","kind":"keltner","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 1.06、検証外損益 4.7%、検証外 68.0回。","params":{"m":1.5},"cooldown":180},{"id":"atrbo_k1_xauusd_1d_v1","name":"ATRボラティリティ・ブレイク k=1.0","symbol":"GOLD","mt5":"GOLD","tf":"1d","kind":"atr_breakout","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 1.36、検証外損益 7.7%、検証外 459.0回。","params":{"k":1.0},"cooldown":180},{"id":"sar_002_02_l_sma200_xauusd_1d_v1","name":"パラボリックSAR ロングSMA200","symbol":"GOLD","mt5":"GOLD","tf":"1d","kind":"psar","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 1.75、検証外損益 22.1%、検証外 78.0回。","params":{"long_sma200":true},"cooldown":180},{"id":"keltner_m2_xagusd_1d_v1","name":"ケルトナー・チャネル・ブレイク m2.0","symbol":"SILVER","mt5":"SILVER","tf":"1d","kind":"keltner","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 1.18、検証外損益 8.4%、検証外 74.0回。","params":{"m":2.0},"cooldown":180},{"id":"atrbo_k0p5_xtiusd_1d_v1","name":"ATRボラティリティ・ブレイク k=0.5","symbol":"WTI","mt5":"OILCash","tf":"1d","kind":"atr_breakout","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 1.21、検証外損益 33.5%、検証外 1370.0回。","params":{"k":0.5},"cooldown":180},{"id":"sar_002_02_l_sma200_xtiusd_1d_v1","name":"パラボリックSAR ロングSMA200","symbol":"WTI","mt5":"OILCash","tf":"1d","kind":"psar","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 1.16、検証外損益 7.8%、検証外 72.0回。","params":{"long_sma200":true},"cooldown":180},{"id":"atrbo_k0p5_jp225_1d_v1","name":"ATRボラティリティ・ブレイク k=0.5","symbol":"JP225","mt5":"JP225Cash","tf":"1d","kind":"atr_breakout","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 2.78、検証外損益 115.0%、検証外 475.0回。","params":{"k":0.5},"cooldown":180},{"id":"ichi_92652_lc_jp225_1d_v1","name":"一目均衡表（9/26/52）","symbol":"JP225","mt5":"JP225Cash","tf":"1d","kind":"ichimoku","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 1.58、検証外損益 18.4%、検証外 50.0回。","params":{"long_only":true},"cooldown":180},{"id":"macd_12269_l_sma200_us500_1d_v1","name":"MACD（12,26,9） ロングSMA200","symbol":"US500","mt5":"US500Cash","tf":"1d","kind":"macd","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 1.33、検証外損益 11.8%、検証外 81.0回。","params":{"long_sma200":true},"cooldown":180},{"id":"atrbo_k0p5_us500_1d_v1","name":"ATRボラティリティ・ブレイク k=0.5","symbol":"US500","mt5":"US500Cash","tf":"1d","kind":"atr_breakout","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 1.46、検証外損益 110.6%、検証外 1285.0回。","params":{"k":0.5},"cooldown":180},{"id":"macd_12269_l_sma200_us100_1d_v1","name":"MACD（12,26,9） ロングSMA200","symbol":"US100","mt5":"US100Cash","tf":"1d","kind":"macd","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 1.48、検証外損益 15.4%、検証外 74.0回。","params":{"long_sma200":true},"cooldown":180},{"id":"keltner_m1p5_us100_1d_v1","name":"ケルトナー・チャネル・ブレイク m1.5","symbol":"US100","mt5":"US100Cash","tf":"1d","kind":"keltner","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 1.15、検証外損益 7.9%、検証外 67.0回。","params":{"m":1.5},"cooldown":180},{"id":"atrbo_k0p5_us100_1d_v1","name":"ATRボラティリティ・ブレイク k=0.5","symbol":"US100","mt5":"US100Cash","tf":"1d","kind":"atr_breakout","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 1.32、検証外損益 123.2%、検証外 1327.0回。","params":{"k":0.5},"cooldown":180},{"id":"macd_12269_ls_xauusd_4h_v1","name":"MACD（12,26,9） ロング/ショート","symbol":"GOLD","mt5":"GOLD","tf":"4h","kind":"macd","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 1.38、検証外損益 13.9%、検証外 88.0回。","params":{"long_sma200":false},"cooldown":120},{"id":"keltner_m2_xauusd_4h_v1","name":"ケルトナー・チャネル・ブレイク m2.0","symbol":"GOLD","mt5":"GOLD","tf":"4h","kind":"keltner","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 1.88、検証外損益 3.8%、検証外 22.0回。","params":{"m":2.0},"cooldown":120},{"id":"macd_12269_ls_xagusd_4h_v1","name":"MACD（12,26,9） ロング/ショート","symbol":"SILVER","mt5":"SILVER","tf":"4h","kind":"macd","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 1.19、検証外損益 11.2%、検証外 83.0回。","params":{"long_sma200":false},"cooldown":120},{"id":"keltner_m2_xagusd_4h_v1","name":"ケルトナー・チャネル・ブレイク m2.0","symbol":"SILVER","mt5":"SILVER","tf":"4h","kind":"keltner","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 1.41、検証外損益 4.3%、検証外 22.0回。","params":{"m":2.0},"cooldown":120},{"id":"macd_12269_ls_xtiusd_4h_v1","name":"MACD（12,26,9） ロング/ショート","symbol":"WTI","mt5":"OILCash","tf":"4h","kind":"macd","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 1.06、検証外損益 4.1%、検証外 89.0回。","params":{"long_sma200":false},"cooldown":120},{"id":"atrbo_k0p5_xtiusd_4h_v1","name":"ATRボラティリティ・ブレイク k=0.5","symbol":"WTI","mt5":"OILCash","tf":"4h","kind":"atr_breakout","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 1.32、検証外損益 40.5%、検証外 623.0回。","params":{"k":0.5},"cooldown":120},{"id":"atrbo_k0p5_jp225_4h_v1","name":"ATRボラティリティ・ブレイク k=0.5","symbol":"JP225","mt5":"JP225Cash","tf":"4h","kind":"atr_breakout","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 1.53、検証外損益 53.7%、検証外 704.0回。","params":{"k":0.5},"cooldown":120},{"id":"sar_002_02_l_sma200_jp225_4h_v1","name":"パラボリックSAR ロングSMA200","symbol":"JP225","mt5":"JP225Cash","tf":"4h","kind":"psar","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 1.3、検証外損益 1.5%、検証外 34.0回。","params":{"long_sma200":true},"cooldown":120},{"id":"atrbo_k0p5_us500_4h_v1","name":"ATRボラティリティ・ブレイク k=0.5","symbol":"US500","mt5":"US500Cash","tf":"4h","kind":"atr_breakout","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 1.69、検証外損益 23.6%、検証外 604.0回。","params":{"k":0.5},"cooldown":120},{"id":"atrbo_k0p5_us100_4h_v1","name":"ATRボラティリティ・ブレイク k=0.5","symbol":"US100","mt5":"US100Cash","tf":"4h","kind":"atr_breakout","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 1.86、検証外損益 44.2%、検証外 632.0回。","params":{"k":0.5},"cooldown":120},{"id":"sar_002_02_l_sma200_us100_4h_v1","name":"パラボリックSAR ロングSMA200","symbol":"US100","mt5":"US100Cash","tf":"4h","kind":"psar","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 1.04、検証外損益 4.1%、検証外 38.0回。","params":{"long_sma200":true},"cooldown":120},{"id":"tom_me1_d2_nexto_xauusd_1d_v1","name":"月の変わり目（TOM） me1_d2","symbol":"GOLD","mt5":"GOLD","tf":"1d","kind":"tom","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 1.42、検証外損益 19.9%、検証外 94.0回。 next_open優先。","params":{"variant":"me1_d2"},"cooldown":180},{"id":"tom_me1_d2_nexto_jp225_1d_v1","name":"月の変わり目（TOM） me1_d2","symbol":"JP225","mt5":"JP225Cash","tf":"1d","kind":"tom","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 1.52、検証外損益 16.9%、検証外 82.0回。 next_open優先。","params":{"variant":"me1_d2"},"cooldown":180},{"id":"tom_me_d3_nexto_us500_1d_v1","name":"月の変わり目（TOM） me_d3","symbol":"US500","mt5":"US500Cash","tf":"1d","kind":"tom","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 1.34、検証外損益 10.1%、検証外 94.0回。 next_open優先。","params":{"variant":"me_d3"},"cooldown":180},{"id":"tom_me_d3_nexto_us100_1d_v1","name":"月の変わり目（TOM） me_d3","symbol":"US100","mt5":"US100Cash","tf":"1d","kind":"tom","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 1.31、検証外損益 10.0%、検証外 94.0回。 next_open優先。","params":{"variant":"me_d3"},"cooldown":180},{"id":"crsi2_sma200_os5_xauusd_1d_v1","name":"Connors RSI(2)","symbol":"GOLD","mt5":"GOLD","tf":"1d","kind":"crsi","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 1.41、検証外損益 0.9%、検証外 31.0回。","params":{"os":5,"exit_sma":5},"cooldown":180},{"id":"crsi2_sma200_os5_us500_1d_nxo_v1","name":"Connors RSI(2)","symbol":"US500","mt5":"US500Cash","tf":"1d","kind":"crsi","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 1.81、検証外損益 7.8%、検証外 40.0回。 next_open優先。","params":{"os":5,"exit_sma":5},"cooldown":180},{"id":"crsi2_sma200_os5_us100_1d_nxo_v1","name":"Connors RSI(2)","symbol":"US100","mt5":"US100Cash","tf":"1d","kind":"crsi","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 1.82、検証外損益 4.8%、検証外 39.0回。 next_open優先。","params":{"os":5,"exit_sma":5},"cooldown":180},{"id":"donchian_n20_atr2_samec_jp225_1d_v1","name":"ドンチャン・ブレイクアウト N20 ATR×2.0","symbol":"JP225","mt5":"JP225Cash","tf":"1d","kind":"donchian","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 1.31、検証外損益 24.4%、検証外 69.0回。","params":{"n":20,"atr_mult":2.0},"cooldown":180},{"id":"catalog_pre_fomc_daily_jp225_1d_nxo_v1","name":"FOMC前日ドリフト","symbol":"JP225","mt5":"JP225Cash","tf":"1d","kind":"fomc","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 1.57、検証外損益 2.0%、検証外 55.0回。 next_open優先。","params":{"key":"NK225"},"cooldown":180},{"id":"catalog_connors_down3_jp225_1d_nxo_v1","name":"3日続落（SMA200上）","symbol":"JP225","mt5":"JP225Cash","tf":"1d","kind":"connors_down3","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 1.41、検証外損益 5.8%、検証外 61.0回。 next_open優先。","params":{},"cooldown":180},{"id":"catalog_perfect_order_perfect_order_xtiusd_1d_v1","name":"3本MA・パーフェクトオーダー","symbol":"WTI","mt5":"OILCash","tf":"1d","kind":"perfect_order","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 1.13、検証外損益 7.2%、検証外 77.0回。","params":{},"cooldown":180},{"id":"pullback_ema20_atr0p5_jp225_1h_nxo_v1","name":"押し目・戻り（上位足トレンド+拒否足）","symbol":"JP225","mt5":"JP225Cash","tf":"1h","kind":"pullback","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 1.05、検証外損益 4.3%、検証外 76.0回。 next_open優先。","params":{"ema_len":20,"atr_buf":0.5,"tp_r":2.0},"cooldown":60},{"id":"pullback_ema50_atr1_ger40_1d_nxo_v1","name":"押し目・戻り（上位足トレンド+拒否足）","symbol":"GER40","mt5":"GER40Cash","tf":"1d","kind":"pullback","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 1.11、検証外損益 5.4%、検証外 57.0回。 next_open優先。","params":{"ema_len":50,"atr_buf":1.0,"tp_r":2.0},"cooldown":180},{"id":"halloween_1101_0430_n225cash_1d_nxo_v1","name":"ハロウィン・シーズン買い","symbol":"JP225CASH","mt5":"JP225Cash","tf":"1d","kind":"halloween","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 1.79、検証外損益 18.1%、検証外 44.0回。 next_open優先。","params":{"start":[11,1],"end":[4,30]},"cooldown":180},{"id":"tom_me_d3_uk100_1d_nxo_v1","name":"月の変わり目（TOM） me_d3","symbol":"UK100","mt5":"UK100Cash","tf":"1d","kind":"tom","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 1.47、検証外損益 11.4%、検証外 154.0回。 next_open優先。","params":{"variant":"me_d3"},"cooldown":180},{"id":"faber_sma10m_n225cash_1d_nxo_v1","name":"Faber 10か月SMA","symbol":"JP225CASH","mt5":"JP225Cash","tf":"1d","kind":"faber","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 2.63、検証外損益 14.0%、検証外 38.0回。 next_open優先。","params":{},"cooldown":180},{"id":"faber_sma10m_ger40_1d_nxo_v1","name":"Faber 10か月SMA","symbol":"GER40","mt5":"GER40Cash","tf":"1d","kind":"faber","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 2.43、検証外損益 3.8%、検証外 20.0回。 next_open優先。","params":{},"cooldown":180},{"id":"crsi2_sma200_os5_n225cash_1d_nxo_v1","name":"Connors RSI(2)","symbol":"JP225CASH","mt5":"JP225Cash","tf":"1d","kind":"crsi","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 1.24、検証外損益 7.8%、検証外 71.0回。 next_open優先。","params":{"os":5,"exit_sma":5},"cooldown":180},{"id":"crsi2_sma200_os5_ger40_1d_nxo_v1","name":"Connors RSI(2)","symbol":"GER40","mt5":"GER40Cash","tf":"1d","kind":"crsi","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 1.16、検証外損益 2.5%、検証外 46.0回。 next_open優先。","params":{"os":5,"exit_sma":5},"cooldown":180},{"id":"catalog_pre_fomc_daily_n225cash_1d_nxo_v1","name":"FOMC前日ドリフト","symbol":"JP225CASH","mt5":"JP225Cash","tf":"1d","kind":"fomc","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 1.46、検証外損益 5.7%、検証外 139.0回。 next_open優先。","params":{"key":"NK225"},"cooldown":180},{"id":"combo_vix_pullback_vix25_tp2_us500_1d_v1","name":"VIXフィルタ×押し目","symbol":"US500","mt5":"US500Cash","tf":"1d","kind":"pullback_vix","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 1.07、検証外損益 2.0%、検証外 31.0回。","params":{"ema_len":20,"atr_buf":0.5,"tp_r":2.0,"vix":20},"cooldown":180},{"id":"combo_htf4h_pb1h_trail25_jp225_1h_v1","name":"4時間EMAトレンド×1時間押し目","symbol":"JP225","mt5":"JP225Cash","tf":"1h","kind":"pullback_htf4h","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 1.32、検証外損益 13.4%、検証外 66.0回。","params":{"ema_len":20,"atr_buf":0.5,"trail":2.5},"cooldown":60},{"id":"combo_gold_htf4h_pb1h_trail3_xauusd_1h_v1","name":"4時間EMAトレンド×1時間押し目","symbol":"GOLD","mt5":"GOLD","tf":"1h","kind":"pullback_htf4h","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 1.39、検証外損益 18.0%、検証外 91.0回。","params":{"ema_len":20,"atr_buf":0.5,"trail":3.0},"cooldown":60},{"id":"tuesday_turnaround_us500_1d_v1","name":"Turnaround Tuesday","symbol":"US500","mt5":"US500Cash","tf":"1d","kind":"tuesday","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 1.5、検証外損益 4.9%、検証外 36.0回。","params":{"sl_pct":0.02},"cooldown":180},{"id":"tuesday_turnaround_us100_1d_v1","name":"Turnaround Tuesday","symbol":"US100","mt5":"US100Cash","tf":"1d","kind":"tuesday","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 1.5、検証外損益 10.7%、検証外 58.0回。","params":{"sl_pct":0.02},"cooldown":180},{"id":"tuesday_turnaround_jp225_1d_v1","name":"Turnaround Tuesday","symbol":"JP225","mt5":"JP225Cash","tf":"1d","kind":"tuesday","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 1.42、検証外損益 1.7%、検証外 46.0回。","params":{"sl_pct":0.02},"cooldown":180},{"id":"xaff_bb20_2_audusd_1d_cs_v1","name":"逆張りボリンジャー（20,2σ）","symbol":"AUDUSD","mt5":"AUDUSD","tf":"1d","kind":"bb_revert","enabled":true,"why":"ORACLE v1.4 ふるい○（X-Affiliate）。検証外PF 1.23、検証外損益 13.7%、検証外 33.0回。","params":{"n":20,"k":2.0,"maxhold":40},"cooldown":180},{"id":"xaff_bb20_2_audcad_1d_tv_v1","name":"逆張りボリンジャー（20,2σ）","symbol":"AUDCAD","mt5":"AUDCAD","tf":"1d","kind":"bb_revert","enabled":true,"why":"ORACLE v1.4 ふるい○（X-Affiliate）。検証外PF 1.7、検証外損益 9.7%、検証外 35.0回。","params":{"n":20,"k":2.0,"maxhold":40},"cooldown":180},{"id":"xaff_bb20_2_chfjpy_1d_cs_v1","name":"逆張りボリンジャー（20,2σ）","symbol":"CHFJPY","mt5":"CHFJPY","tf":"1d","kind":"bb_revert","enabled":true,"why":"ORACLE v1.4 ふるい○（X-Affiliate）。検証外PF 1.22、検証外損益 4.8%、検証外 37.0回。","params":{"n":20,"k":2.0,"maxhold":40},"cooldown":180},{"id":"xaff_bb20_2_audcad_4h_tv_v1","name":"逆張りボリンジャー（20,2σ）","symbol":"AUDCAD","mt5":"AUDCAD","tf":"4h","kind":"bb_revert","enabled":true,"why":"ORACLE v1.4 ふるい○（X-Affiliate）。検証外PF 1.34、検証外損益 4.1%、検証外 51.0回。","params":{"n":20,"k":2.0,"maxhold":40},"cooldown":120},{"id":"xaff_bb20_2_eurgbp_1d_cs_v1","name":"逆張りボリンジャー（20,2σ）","symbol":"EURGBP","mt5":"EURGBP","tf":"1d","kind":"bb_revert","enabled":true,"why":"ORACLE v1.4 ふるい○（X-Affiliate）。検証外PF 1.51、検証外損益 3.7%、検証外 33.0回。","params":{"n":20,"k":2.0,"maxhold":40},"cooldown":180},{"id":"xaff_ul_macd_b_nzdusd_1d_tv_v1","name":"MACD（12,26,9） ロング/ショート","symbol":"NZDUSD","mt5":"NZDUSD","tf":"1d","kind":"macd","enabled":true,"why":"ORACLE v1.4 ふるい○（X-Affiliate）。検証外PF 1.15、検証外損益 4.0%、検証外 36.0回。","params":{"long_sma200":false},"cooldown":180},{"id":"xaff_bb20_2_gbpchf_1d_cs_v1","name":"逆張りボリンジャー（20,2σ）","symbol":"GBPCHF","mt5":"GBPCHF","tf":"1d","kind":"bb_revert","enabled":true,"why":"ORACLE v1.4 ふるい○（X-Affiliate）。検証外PF 1.11、検証外損益 3.5%、検証外 34.0回。","params":{"n":20,"k":2.0,"maxhold":40},"cooldown":180},{"id":"xaff_ul_monthturn_a_usdcad_1d_tv_v1","name":"月の変わり目（TOM） me_d3","symbol":"USDCAD","mt5":"USDCAD","tf":"1d","kind":"tom","enabled":true,"why":"ORACLE v1.4 ふるい○（X-Affiliate）。検証外PF 1.14、検証外損益 0.8%、検証外 43.0回。","params":{"variant":"me_d3"},"cooldown":180},{"id":"xaff_bb20_2_audusd_4h_tv_v1","name":"逆張りボリンジャー（20,2σ）","symbol":"AUDUSD","mt5":"AUDUSD","tf":"4h","kind":"bb_revert","enabled":true,"why":"ORACLE v1.4 ふるい○（X-Affiliate）。検証外PF 1.26、検証外損益 0.7%、検証外 48.0回。","params":{"n":20,"k":2.0,"maxhold":40},"cooldown":120},{"id":"xaff_q_prevweek_breakout_NZDJPY_1h_v1","name":"前週高値/安値ブレイク","symbol":"NZDJPY","mt5":"NZDJPY","tf":"1h","kind":"prev_week_hl","enabled":true,"why":"ORACLE v1.4 ふるい○（X-Affiliate）。検証外PF 1.02、検証外損益 0.5%、検証外 30.0回。","params":{},"cooldown":60},{"id":"xaff_q_nr4_inside_CADJPY_1h_v2","name":"NR4/インサイドバー・ブレイク","symbol":"CADJPY","mt5":"CADJPY","tf":"1h","kind":"nr4","enabled":true,"why":"ORACLE v1.4 ふるい○（X-Affiliate）。検証外PF 1.27、検証外損益 1.3%、検証外 47.0回。","params":{},"cooldown":60},{"id":"xaff_q_prevweek_breakout_EURAUD_1h_v1","name":"前週高値/安値ブレイク","symbol":"EURAUD","mt5":"EURAUD","tf":"1h","kind":"prev_week_hl","enabled":true,"why":"ORACLE v1.4 ふるい○（X-Affiliate）。検証外PF 1.23、検証外損益 6.5%、検証外 31.0回。","params":{},"cooldown":60},{"id":"xaff_q_ttm_squeeze_B_AUDNZD_1d_v1","name":"BBスクイーズ（TTM）","symbol":"AUDNZD","mt5":"AUDNZD","tf":"1d","kind":"ttm_squeeze","enabled":true,"why":"ORACLE v1.4 ふるい○（X-Affiliate）。検証外PF 1.06、検証外損益 1.3%、検証外 28.0回。","params":{"n":20,"kc":2.0,"look":250},"cooldown":180},{"id":"xaff_q_ttm_squeeze_B_USDCAD_1d_v1","name":"BBスクイーズ（TTM）","symbol":"USDCAD","mt5":"USDCAD","tf":"1d","kind":"ttm_squeeze","enabled":true,"why":"ORACLE v1.4 ふるい○（X-Affiliate）。検証外PF 1.13、検証外損益 3.2%、検証外 21.0回。","params":{"n":20,"kc":2.0,"look":250},"cooldown":180},{"id":"xnote_rob_london_mid_usd_jpy_r4_v1","name":"ロンドンオープンブレイク","symbol":"USDJPY","mt5":"USDJPY","tf":"1h","kind":"london_break","enabled":true,"why":"ORACLE v1.4 ふるい○（X_note）。検証外PF 1.12、検証外損益 1.4%、検証外 137.0回。","params":{"sess":"london","sl_atr":2.0},"cooldown":30},{"id":"xnote_eur_jpy_4h_boll_k2.0_v1","name":"逆張りボリンジャー（20,2σ）","symbol":"EURJPY","mt5":"EURJPY","tf":"4h","kind":"bb_revert","enabled":true,"why":"ORACLE v1.4 ふるい○（X_note）。検証外PF 1.15、検証外損益 2.5%、検証外 62.0回。","params":{"n":20,"k":2.0,"maxhold":40},"cooldown":120},{"id":"xnote_aud_jpy_1h_rsi_lo25_hi75_v1","name":"RSI逆張り","symbol":"AUDJPY","mt5":"AUDJPY","tf":"1h","kind":"rsi_revert","enabled":true,"why":"ORACLE v1.4 ふるい○（X_note）。検証外PF 1.22、検証外損益 5.3%、検証外 47.0回。","params":{"os_lvl":30,"ob_lvl":70,"atr_mult":2.0},"cooldown":60},{"id":"xnote_eur_usd_1h_london_atr3_v1","name":"ロンドンオープンブレイク","symbol":"EURUSD","mt5":"EURUSD","tf":"1h","kind":"london_break","enabled":true,"why":"ORACLE v1.4 ふるい○（X_note）。検証外PF 1.12、検証外損益 1.7%、検証外 183.0回。","params":{"sess":"london","sl_atr":2.0},"cooldown":30},{"id":"xnote_gbp_usd_4h_boll_k2.0_v1","name":"逆張りボリンジャー（20,2σ）","symbol":"GBPUSD","mt5":"GBPUSD","tf":"4h","kind":"bb_revert","enabled":true,"why":"ORACLE v1.4 ふるい○（X_note）。検証外PF 1.27、検証外損益 2.8%、検証外 64.0回。","params":{"n":20,"k":2.0,"maxhold":40},"cooldown":120},{"id":"xnote_rob_squeeze_eur_usd_1h_p15_v1","name":"BBスクイーズ（TTM）","symbol":"EURUSD","mt5":"EURUSD","tf":"1h","kind":"ttm_squeeze","enabled":true,"why":"ORACLE v1.4 ふるい○（X_note）。検証外PF 1.36、検証外損益 1.8%、検証外 29.0回。","params":{"n":20,"kc":2.0,"look":250},"cooldown":60},{"id":"xnote_ul01_a_th5_sma5_eur_jpy_1d_v1","name":"Connors RSI(2)","symbol":"EURJPY","mt5":"EURJPY","tf":"1d","kind":"crsi","enabled":true,"why":"ORACLE v1.4 ふるい○（X_note）。検証外PF 1.67、検証外損益 2.6%、検証外 21.0回。","params":{"os":5,"exit_sma":5},"cooldown":180},{"id":"xnote_ul01_c_th5_rsi70_10d_gbp_jpy_1d_v1","name":"Connors RSI(2)","symbol":"GBPJPY","mt5":"GBPJPY","tf":"1d","kind":"crsi","enabled":true,"why":"ORACLE v1.4 ふるい○（X_note）。検証外PF 1.6、検証外損益 4.6%、検証外 21.0回。","params":{"os":5,"exit_sma":5},"cooldown":180},{"id":"xnote_ul11_b_long_sma200_usd_jpy_1d_v1","name":"MACD（12,26,9） ロングSMA200","symbol":"USDJPY","mt5":"USDJPY","tf":"1d","kind":"macd","enabled":true,"why":"ORACLE v1.4 ふるい○（X_note）。検証外PF 2.22、検証外損益 18.6%、検証外 36.0回。","params":{"long_sma200":true},"cooldown":180},{"id":"xnote_ul11_b_long_sma200_gbp_jpy_1d_v1","name":"MACD（12,26,9） ロングSMA200","symbol":"GBPJPY","mt5":"GBPJPY","tf":"1d","kind":"macd","enabled":true,"why":"ORACLE v1.4 ふるい○（X_note）。検証外PF 1.34、検証外損益 6.1%、検証外 44.0回。","params":{"long_sma200":true},"cooldown":180},{"id":"xnote_ul12_a_m2_usd_jpy_1d_v1","name":"ケルトナー・チャネル・ブレイク m2.0","symbol":"USDJPY","mt5":"USDJPY","tf":"1d","kind":"keltner","enabled":true,"why":"ORACLE v1.4 ふるい○（X_note）。検証外PF 1.49、検証外損益 11.1%、検証外 28.0回。","params":{"m":2.0},"cooldown":180},{"id":"xnote_ul13_a_k05_usd_jpy_1d_v1","name":"ATRボラティリティ・ブレイク k=0.5","symbol":"USDJPY","mt5":"USDJPY","tf":"1d","kind":"atr_breakout","enabled":true,"why":"ORACLE v1.4 ふるい○（X_note）。検証外PF 1.54、検証外損益 54.9%、検証外 841.0回。","params":{"k":0.5},"cooldown":180},{"id":"xnote_ul13_a_k05_aud_jpy_1d_v1","name":"ATRボラティリティ・ブレイク k=0.5","symbol":"AUDJPY","mt5":"AUDJPY","tf":"1d","kind":"atr_breakout","enabled":true,"why":"ORACLE v1.4 ふるい○（X_note）。検証外PF 1.17、検証外損益 14.4%、検証外 866.0回。","params":{"k":0.5},"cooldown":180},{"id":"xnote_ul18_b_long_sma200_usd_jpy_1d_v1","name":"パラボリックSAR ロングSMA200","symbol":"USDJPY","mt5":"USDJPY","tf":"1d","kind":"psar","enabled":true,"why":"ORACLE v1.4 ふるい○（X_note）。検証外PF 1.92、検証外損益 19.1%、検証外 46.0回。","params":{"long_sma200":true},"cooldown":180},{"id":"xnote_ul18_b_long_sma200_aud_jpy_1d_v1","name":"パラボリックSAR ロングSMA200","symbol":"AUDJPY","mt5":"AUDJPY","tf":"1d","kind":"psar","enabled":true,"why":"ORACLE v1.4 ふるい○（X_note）。検証外PF 1.18、検証外損益 7.1%、検証外 38.0回。","params":{"long_sma200":true},"cooldown":180},{"id":"xnote_smc_fvg_fill_usd_jpy_15m_v1","name":"SMC FVG埋め","symbol":"USDJPY","mt5":"USDJPY","tf":"15m","kind":"smc_fvg","enabled":true,"why":"ORACLE v1.4 ふるい○（X_note）。検証外PF 1.81、検証外損益 99.3%、検証外 540.0回。","params":{},"cooldown":30},{"id":"xnote_smc_fvg_fill_eur_usd_1h_v1","name":"SMC FVG埋め","symbol":"EURUSD","mt5":"EURUSD","tf":"1h","kind":"smc_fvg","enabled":true,"why":"ORACLE v1.4 ふるい○（X_note）。検証外PF 1.79、検証外損益 45.0%、検証外 157.0回。","params":{},"cooldown":60},{"id":"xnote_smc_fvg_fill_gbp_usd_1h_v1","name":"SMC FVG埋め","symbol":"GBPUSD","mt5":"GBPUSD","tf":"1h","kind":"smc_fvg","enabled":true,"why":"ORACLE v1.4 ふるい○（X_note）。検証外PF 1.77、検証外損益 44.6%、検証外 155.0回。","params":{},"cooldown":60},{"id":"xnote_smc_fvg_fill_aud_usd_1h_v1","name":"SMC FVG埋め","symbol":"AUDUSD","mt5":"AUDUSD","tf":"1h","kind":"smc_fvg","enabled":true,"why":"ORACLE v1.4 ふるい○（X_note）。検証外PF 1.65、検証外損益 67.2%、検証外 192.0回。","params":{},"cooldown":60},{"id":"xnote_smc_fvg_fill_eur_jpy_1h_v1","name":"SMC FVG埋め","symbol":"EURJPY","mt5":"EURJPY","tf":"1h","kind":"smc_fvg","enabled":true,"why":"ORACLE v1.4 ふるい○（X_note）。検証外PF 2.34、検証外損益 44.8%、検証外 155.0回。","params":{},"cooldown":60},{"id":"xnote_smc_fvg_fill_gbp_jpy_1h_v1","name":"SMC FVG埋め","symbol":"GBPJPY","mt5":"GBPJPY","tf":"1h","kind":"smc_fvg","enabled":true,"why":"ORACLE v1.4 ふるい○（X_note）。検証外PF 2.68、検証外損益 51.1%、検証外 129.0回。","params":{},"cooldown":60},{"id":"xnote_q_a35_3tf_usd_jpy_1h_v1","name":"3時間足一致","symbol":"USDJPY","mt5":"USDJPY","tf":"1h","kind":"htf3_align","enabled":true,"why":"ORACLE v1.4 ふるい○（X_note）。検証外PF 1.38、検証外損益 -0.4%、検証外 36.0回。","params":{"fast":20,"slow":50},"cooldown":60},{"id":"xnote_q_a26_gbp_jpy_1h_v1","name":"キタガワ2 三尊ネック割れ","symbol":"GBPJPY","mt5":"GBPJPY","tf":"1h","kind":"kgw2_hs","enabled":true,"why":"ORACLE v1.4 ふるい○（X_note）。検証外PF 1.21、検証外損益 3.6%、検証外 46.0回。","params":{"variant":"b"},"cooldown":60},{"id":"x_fxtc_kurose_usdjpy_flip_after_sweep_rr15_v1","name":"4h15m押し目（FXT C）","symbol":"USDJPY","mt5":"USDJPY","tf":"15m","kind":"fxtc","enabled":true,"why":"ORACLE v1.4 ふるい○（X_note）。検証外PF 1.14、検証外損益 -1.1%、検証外 33.0回。","params":{"rr":1.5,"ema200":false,"swing_tp":false,"ceo":false},"cooldown":30},{"id":"analysis_sma50_ls_eurusd_v2","name":"SMA50トレンド（売買）","symbol":"EURUSD","mt5":"EURUSD","tf":"1d","kind":"sma50","enabled":true,"why":"ORACLE v1.4 ふるい○（analysis）。検証外PF 1.13、検証外損益 9.2%、検証外 nan回。","params":{"long_only":false},"cooldown":180},{"id":"analysis_sma50_ls_audjpy_v2","name":"SMA50トレンド（売買）","symbol":"AUDJPY","mt5":"AUDJPY","tf":"1d","kind":"sma50","enabled":true,"why":"ORACLE v1.4 ふるい○（analysis）。検証外PF 1.16、検証外損益 6.7%、検証外 nan回。","params":{"long_only":false},"cooldown":180},{"id":"analysis_sma50_lo_gold_v2","name":"SMA50トレンド（買いのみ）","symbol":"GOLD","mt5":"GOLD","tf":"1d","kind":"sma50","enabled":true,"why":"ORACLE v1.4 ふるい○（analysis）。検証外PF 1.72、検証外損益 75.5%、検証外 nan回。","params":{"long_only":true},"cooldown":180},{"id":"analysis_sma50_lo_sp500_v2","name":"SMA50トレンド（買いのみ）","symbol":"US500","mt5":"US500Cash","tf":"1d","kind":"sma50","enabled":true,"why":"ORACLE v1.4 ふるい○（analysis）。検証外PF 1.54、検証外損益 38.8%、検証外 nan回。","params":{"long_only":true},"cooldown":180},{"id":"analysis_sma50_lo_n225_v2","name":"SMA50トレンド（買いのみ）","symbol":"JP225CASH","mt5":"JP225Cash","tf":"1d","kind":"sma50","enabled":true,"why":"ORACLE v1.4 ふるい○（analysis）。検証外PF 1.46、検証外損益 23.0%、検証外 nan回。","params":{"long_only":true},"cooldown":180},{"id":"x_fxtc_eurusd_ceo_s1_rr15_v1","name":"4h15m押し目（FXT C）","symbol":"EURUSD","mt5":"EURUSD","tf":"15m","kind":"fxtc","enabled":true,"why":"ORACLE v1.4 ふるい○（analysis）。検証外PF 1.46、検証外損益 4.3%、検証外 26.0回。","params":{"rr":1.5,"ema200":false,"swing_tp":false,"ceo":true},"cooldown":30},{"id":"x_fxtc_xauusd_h4m15_fib_rr15_ema200_v1","name":"4h15m押し目（FXT C）","symbol":"GOLD","mt5":"GOLD","tf":"15m","kind":"fxtc","enabled":true,"why":"ORACLE v1.4 ふるい○（analysis）。検証外PF 2.03、検証外損益 13.1%、検証外 37.0回。","params":{"rr":1.5,"ema200":true,"swing_tp":false,"ceo":false},"cooldown":30},{"id":"analysis_sns_sma200_pb20_gold_1d_v1","name":"SMA200方向 SMA押し","symbol":"GOLD","mt5":"GOLD","tf":"1d","kind":"sns_sma_pb","enabled":true,"why":"ORACLE v1.4 ふるい○（analysis）。検証外PF 1.24、検証外損益 16.9%、検証外 136.0回。","params":{"pb":20},"cooldown":180},{"id":"analysis_sns_sma200_pb20_us500_1d_v1","name":"SMA200方向 SMA押し","symbol":"US500","mt5":"US500Cash","tf":"1d","kind":"sns_sma_pb","enabled":true,"why":"ORACLE v1.4 ふるい○（analysis）。検証外PF 1.24、検証外損益 13.2%、検証外 108.0回。","params":{"pb":20},"cooldown":180},{"id":"analysis_sns_sma200_pb20_us100_1d_v1","name":"SMA200方向 SMA押し","symbol":"US100","mt5":"US100Cash","tf":"1d","kind":"sns_sma_pb","enabled":true,"why":"ORACLE v1.4 ふるい○（analysis）。検証外PF 1.38、検証外損益 26.5%、検証外 112.0回。","params":{"pb":20},"cooldown":180},{"id":"analysis_sns_sma_po2050200_us100_1d_v1","name":"SMA20/50/200パーフェクトオーダー押し","symbol":"US100","mt5":"US100Cash","tf":"1d","kind":"sns_perfect_order","enabled":true,"why":"ORACLE v1.4 ふるい○（analysis）。検証外PF 1.51、検証外損益 17.3%、検証外 50.0回。","params":{"pb":20},"cooldown":180},{"id":"analysis_sns_sma_po2050200_n225_1d_v1","name":"SMA20/50/200パーフェクトオーダー押し","symbol":"JP225CASH","mt5":"JP225Cash","tf":"1d","kind":"sns_perfect_order","enabled":true,"why":"ORACLE v1.4 ふるい○（analysis）。検証外PF 1.26、検証外損益 6.5%、検証外 38.0回。","params":{"pb":20},"cooldown":180},{"id":"analysis_sns_ema200_rsi40_gold_1h_v1","name":"EMA200方向 RSI40押し","symbol":"GOLD","mt5":"GOLD","tf":"1h","kind":"sns_ema200_rsi40","enabled":true,"why":"ORACLE v1.4 ふるい○（analysis）。検証外PF 1.05、検証外損益 4.7%、検証外 96.0回。","params":{},"cooldown":60},{"id":"analysis_sns_rsi_div_ema200_gold_1h_v1","name":"RSIダイバージェンス+EMA200","symbol":"GOLD","mt5":"GOLD","tf":"1h","kind":"sns_rsi_div","enabled":true,"why":"ORACLE v1.4 ふるい○（analysis）。検証外PF 1.24、検証外損益 15.1%、検証外 54.0回。","params":{},"cooldown":60},{"id":"analysis_sns_ict_sb_lon_ny_gold_5m_v1","name":"ロンドンオープンブレイク","symbol":"GOLD","mt5":"GOLD","tf":"5m","kind":"london_break","enabled":true,"why":"ORACLE v1.4 ふるい○（analysis）。検証外PF 1.28、検証外損益 7.1%、検証外 61.0回。","params":{"sess":"london","sl_atr":2.0},"cooldown":30},{"id":"analysis_b2_ttm_sq_k20_us100_1d_v1","name":"BBスクイーズ（TTM）","symbol":"US100","mt5":"US100Cash","tf":"1d","kind":"ttm_squeeze","enabled":true,"why":"ORACLE v1.4 ふるい○（analysis）。検証外PF 1.07、検証外損益 5.8%、検証外 74.0回。","params":{"n":20,"kc":2.0,"look":250},"cooldown":180},{"id":"analysis_b2_ichi_sanyaku_gold_1d_v1","name":"一目三役好転","symbol":"GOLD","mt5":"GOLD","tf":"1d","kind":"ichi_sanyaku","enabled":true,"why":"ORACLE v1.4 ふるい○（analysis）。検証外PF 1.13、検証外損益 16.1%、検証外 86.0回。","params":{"adx":null},"cooldown":180},{"id":"analysis_b2_ichi_sanyaku_us500_1d_v1","name":"一目三役好転","symbol":"US500","mt5":"US500Cash","tf":"1d","kind":"ichi_sanyaku","enabled":true,"why":"ORACLE v1.4 ふるい○（analysis）。検証外PF 1.18、検証外損益 10.5%、検証外 92.0回。","params":{"adx":null},"cooldown":180},{"id":"analysis_b2_ichi_sanyaku_us100_1d_v1","name":"一目三役好転","symbol":"US100","mt5":"US100Cash","tf":"1d","kind":"ichi_sanyaku","enabled":true,"why":"ORACLE v1.4 ふるい○（analysis）。検証外PF 1.46、検証外損益 21.6%、検証外 87.0回。","params":{"adx":null},"cooldown":180},{"id":"analysis_b2_ichi_sanyaku_adx_n225_1d_v1","name":"一目三役好転","symbol":"JP225CASH","mt5":"JP225Cash","tf":"1d","kind":"ichi_sanyaku","enabled":true,"why":"ORACLE v1.4 ふるい○（analysis）。検証外PF 1.08、検証外損益 5.4%、検証外 42.0回。","params":{"adx":25},"cooldown":180},{"id":"analysis_b2_gapfill_k05_us500_15m_v1","name":"ギャップ埋め","symbol":"US500","mt5":"US500Cash","tf":"15m","kind":"gapfill","enabled":true,"why":"ORACLE v1.4 ふるい○（analysis）。検証外PF 1.19、検証外損益 2.1%、検証外 64.0回。","params":{"k":0.5},"cooldown":30},{"id":"analysis_kgw2_pb20_hl_usdjpy_1h_v1","name":"キタガワ2 押し目20pips","symbol":"USDJPY","mt5":"USDJPY","tf":"1h","kind":"kgw2_pb","enabled":true,"why":"ORACLE v1.4 ふるい○（analysis）。検証外PF 1.48、検証外損益 2.2%、検証外 87.0回。","params":{"pips":20},"cooldown":60},{"id":"analysis_kgw2_hs_b_usdjpy_1h_v1","name":"キタガワ2 三尊ネック割れ","symbol":"USDJPY","mt5":"USDJPY","tf":"1h","kind":"kgw2_hs","enabled":true,"why":"ORACLE v1.4 ふるい○（analysis）。検証外PF 1.29、検証外損益 -1.3%、検証外 43.0回。","params":{"variant":"b"},"cooldown":60},{"id":"analysis_kgw2_range3pin_us500_4h_v1","name":"キタガワ2 レンジ3回＋売りピン","symbol":"US500","mt5":"US500Cash","tf":"4h","kind":"kgw2_range3","enabled":true,"why":"ORACLE v1.4 ふるい○（analysis）。検証外PF 1.07、検証外損益 2.6%、検証外 29.0回。","params":{},"cooldown":120},{"id":"analysis_kgw3_sma2575_sma200_us100_4h_v1","name":"キタガワ3 SMA25/75+200","symbol":"US100","mt5":"US100Cash","tf":"4h","kind":"kgw3_sma2575","enabled":true,"why":"ORACLE v1.4 ふるい○（analysis）。検証外PF 1.47、検証外損益 11.8%、検証外 35.0回。","params":{"sma200":true},"cooldown":120},{"id":"catalog_connors_ds7_xagusd_1d_v1","name":"ダブルセブン（SMA200上 7日安値）","symbol":"SILVER","mt5":"SILVER","tf":"1d","kind":"connors_ds7","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 1.29、検証外損益 10.2%、検証外 31.0回。","params":{},"cooldown":180},{"id":"ichi_92652_lc_jp225_4h_nxo_v1","name":"一目均衡表（9/26/52）","symbol":"JP225","mt5":"JP225Cash","tf":"4h","kind":"ichimoku","enabled":true,"why":"ORACLE v1.4 ふるい○（GMO_MT5）。検証外PF 1.53、検証外損益 14.9%、検証外 20.0回。 next_open優先。","params":{"long_only":true},"cooldown":120},{"id":"xaff_q_trendline_CHFJPY_1d_v1","name":"トレンドラインブレイク","symbol":"CHFJPY","mt5":"CHFJPY","tf":"1d","kind":"trendline","enabled":true,"why":"ORACLE v1.4 ふるい○（X-Affiliate）。検証外PF 1.32、検証外損益 9.3%、検証外 44.0回。","params":{},"cooldown":180},{"id":"xaff_q_engulfing_GBPAUD_1d_v1","name":"包み足（トレンド方向）","symbol":"GBPAUD","mt5":"GBPAUD","tf":"1d","kind":"engulfing","enabled":true,"why":"ORACLE v1.4 ふるい○（X-Affiliate）。検証外PF 1.13、検証外損益 3.6%、検証外 78.0回。","params":{},"cooldown":180},{"id":"xnote_usd_jpy_1h_ma_fast20_slow100_atr3_v1","name":"MAクロス","symbol":"USDJPY","mt5":"USDJPY","tf":"1h","kind":"ma_cross","enabled":true,"why":"ORACLE v1.4 ふるい○（X_note）。検証外PF 1.13、検証外損益 0.2%、検証外 78.0回。","params":{"fast":20,"slow":100,"atr_mult":3.0},"cooldown":60},{"id":"xnote_aud_jpy_1h_ma_fast10_slow100_v1","name":"MAクロス","symbol":"AUDJPY","mt5":"AUDJPY","tf":"1h","kind":"ma_cross","enabled":true,"why":"ORACLE v1.4 ふるい○（X_note）。検証外PF 1.14、検証外損益 3.7%、検証外 86.0回。","params":{"fast":10,"slow":100},"cooldown":60},{"id":"xnote_ul07_a_mon_fri_usd_jpy_1d_v1","name":"曜日効果（月買い金売り）","symbol":"USDJPY","mt5":"USDJPY","tf":"1d","kind":"weekday","enabled":true,"why":"ORACLE v1.4 ふるい○（X_note）。検証外PF 1.21、検証外損益 20.3%、検証外 250.0回。","params":{"buy":"mon","sell":"fri"},"cooldown":180},{"id":"xnote_q_a06_eur_usd_1h_v1","name":"前週高値/安値ブレイク","symbol":"EURUSD","mt5":"EURUSD","tf":"1h","kind":"prev_week_hl","enabled":true,"why":"ORACLE v1.4 ふるい○（X_note）。検証外PF 1.21、検証外損益 1.6%、検証外 31.0回。","params":{},"cooldown":60},{"id":"xnote_q_n33_fakey_5d_eur_usd_1h_v1","name":"フェイキー（インサイドバーダマシ）","symbol":"EURUSD","mt5":"EURUSD","tf":"1h","kind":"fakey","enabled":true,"why":"ORACLE v1.4 ふるい○（X_note）。検証外PF 1.71、検証外損益 3.7%、検証外 28.0回。","params":{},"cooldown":60}]}</script>
+<script>
+(function () {
+  "use strict";
+
+  var LS_KEY = "radar-desk-v1";
+  var DATA = JSON.parse(document.getElementById("radar-data").textContent);
+
+  var TV_SYMBOL = {
+    GOLD: "OANDA:XAUUSD",
+    SILVER: "OANDA:XAGUSD",
+    OILCash: "TVC:USOIL",
+    US100Cash: "CAPITALCOM:US100",
+    US500Cash: "CAPITALCOM:US500",
+    JP225Cash: "TVC:NI225",
+    GER40Cash: "XETR:DAX",
+    UK100Cash: "TVC:UKX",
+    USDJPY: "FX:USDJPY",
+    EURJPY: "FX:EURJPY",
+    GBPJPY: "FX:GBPJPY",
+    AUDJPY: "FX:AUDJPY",
+    NZDJPY: "FX:NZDJPY",
+    CADJPY: "FX:CADJPY",
+    CHFJPY: "FX:CHFJPY",
+    EURUSD: "FX:EURUSD",
+    GBPUSD: "FX:GBPUSD",
+    AUDUSD: "FX:AUDUSD",
+    NZDUSD: "FX:NZDUSD",
+    USDCAD: "FX:USDCAD",
+    EURGBP: "FX:EURGBP",
+    EURAUD: "FX:EURAUD",
+    GBPAUD: "FX:GBPAUD",
+    GBPCHF: "FX:GBPCHF",
+    AUDCAD: "FX:AUDCAD",
+    AUDNZD: "FX:AUDNZD"
+  };
+
+  var TF_MAP = { "15m": "15", "1h": "60", "4h": "240", "1D": "D" };
+  var TF_LIST = ["15m", "1h", "4h", "1D"];
+  var CAT_LABEL = { metal: "貴金属・原油", index: "株価指数", fx: "FX" };
+  var SYM_ORDER = Object.keys(DATA.specs);
+  var RISK_DEFAULT = DATA.meta.risk_budget_jpy || 1000;
+  var MIN_RATIO = DATA.meta.min_sl_to_spread_ratio || 3;
+  var MAX_MIN_LOSS = DATA.meta.max_min_lot_loss_jpy || 5000;
+
+  var chartSymbol = "GOLD";
+  var chartTf = "1h";
+  var calcSymbol = "GOLD";
+  var selectedPosId = null;
+  var tvTimer = null;
+  var explorer = { q: "", tf: "all", cat: "all" };
+  var editingId = null;
+
+  function defaultState() {
+    var rates = {};
+    var src = DATA.meta.fx_jpy_fallbacks || {};
+    Object.keys(src).forEach(function (k) { rates[k] = src[k]; });
+    return {
+      configured: false,
+      as_of: null,
+      account: {
+        balance: null,
+        credit: null,
+        principal: 50000,
+        target_must: 100000,
+        target_stretch: 200000,
+        equity: null,
+        floating_pnl_mt5: null
+      },
+      fx_rates: rates,
+      positions: []
+    };
+  }
+
+  function loadState() {
+    try {
+      var raw = localStorage.getItem(LS_KEY);
+      if (!raw) return defaultState();
+      var parsed = JSON.parse(raw);
+      var base = defaultState();
+      return normalizeState(Object.assign(base, parsed, {
+        account: Object.assign(base.account, parsed.account || {}),
+        fx_rates: Object.assign(base.fx_rates, parsed.fx_rates || {}),
+        positions: Array.isArray(parsed.positions) ? parsed.positions.map(normPos) : []
+      }));
+    } catch (err) {
+      return defaultState();
+    }
+  }
+
+  function normPos(p) {
+    if (!p || typeof p !== "object") return null;
+    var symbol = aliasSymbol(p.symbol || p.mt5 || p.pair);
+    if (!symbol || !DATA.specs[symbol]) return null;
+    var side = String(p.side || p.direction || "LONG").toUpperCase();
+    if (side === "BUY" || side === "LONG") side = "LONG";
+    if (side === "SELL" || side === "SHORT") side = "SHORT";
+    return {
+      id: String(p.id || uid()),
+      symbol: symbol,
+      side: side === "SHORT" ? "SHORT" : "LONG",
+      lot: num(p.lot),
+      entry: num(p.entry),
+      sl: p.sl == null || p.sl === "" ? null : num(p.sl),
+      tp: p.tp == null || p.tp === "" ? null : num(p.tp),
+      target: p.target == null || p.target === "" ? null : num(p.target),
+      mark: p.mark == null || p.mark === "" ? (p.mt5_price == null ? null : num(p.mt5_price)) : num(p.mark),
+      mt5_pnl: p.mt5_pnl == null || p.mt5_pnl === "" ? null : num(p.mt5_pnl),
+      exit_plan: String(p.exit_plan || p.exit || ""),
+      note: String(p.note || p.method || "")
+    };
+  }
+
+  function aliasSymbol(s) {
+    if (!s) return null;
+    var map = {
+      WTI: "OILCash", GOLD: "GOLD", SILVER: "SILVER",
+      US100: "US100Cash", US500: "US500Cash",
+      JP225: "JP225Cash", JP225CASH: "JP225Cash", JP225Cash: "JP225Cash",
+      GER40: "GER40Cash", UK100: "UK100Cash",
+      OILCash: "OILCash", US100Cash: "US100Cash", US500Cash: "US500Cash",
+      GER40Cash: "GER40Cash", UK100Cash: "UK100Cash"
+    };
+    if (DATA.specs[s]) return s;
+    if (map[s]) return map[s];
+    return DATA.specs[s] ? s : null;
+  }
+
+  function normalizeState(st) {
+    st.positions = (st.positions || []).filter(Boolean);
+    st.configured = !!(st.configured || isNum(st.account.balance) || st.positions.length);
+    return st;
+  }
+
+  var state = loadState();
+
+  function save() {
+    try {
+      localStorage.setItem(LS_KEY, JSON.stringify(state));
+    } catch (err) {
+      toast("この端末への保存に失敗しました（ブラウザの保存領域を確認してください）");
+    }
+  }
+
+  function uid() {
+    return "p-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7);
+  }
+  function num(v) {
+    var n = typeof v === "number" ? v : parseFloat(String(v).replace(/,/g, ""));
+    return isFinite(n) ? n : 0;
+  }
+  function isNum(v) { return typeof v === "number" && isFinite(v); }
+  function $(id) { return document.getElementById(id); }
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+  function yen(v, signed) {
+    if (!isNum(v)) return "—";
+    var r = Math.round(v);
+    var body = "¥" + Math.abs(r).toLocaleString("en-US");
+    if (!signed) return (r < 0 ? "-" : "") + body;
+    if (r > 0) return "+" + body;
+    if (r < 0) return "-" + body;
+    return body;
+  }
+  function fmtPrice(symbol, v) {
+    if (!isNum(v)) return "—";
+    var d = (DATA.specs[symbol] && DATA.specs[symbol].digits) || 2;
+    return v.toFixed(d);
+  }
+  function jpyRate(quote) {
+    if (!quote || quote === "JPY") return 1;
+    var pair = quote + "JPY";
+    if (isNum(state.fx_rates[pair])) return state.fx_rates[pair];
+    var fb = DATA.meta.fx_jpy_fallbacks || {};
+    return isNum(fb[pair]) ? fb[pair] : 1;
+  }
+  function posPnl(p) {
+    if (isNum(p.mt5_pnl)) return p.mt5_pnl;
+    if (!isNum(p.mark) || !isNum(p.entry) || !isNum(p.lot)) return null;
+    var spec = DATA.specs[p.symbol];
+    if (!spec) return null;
+    var sign = p.side === "SHORT" ? -1 : 1;
+    return (p.mark - p.entry) * sign * spec.lot_units * p.lot * jpyRate(spec.quote_ccy);
+  }
+  function totalPnl() {
+    var sum = 0, any = false;
+    state.positions.forEach(function (p) {
+      var v = posPnl(p);
+      if (isNum(v)) { sum += v; any = true; }
+    });
+    return any ? sum : null;
+  }
+  function toast(msg) {
+    var t = $("toast");
+    if (!t) return;
+    t.textContent = msg;
+    t.classList.remove("hidden");
+    clearTimeout(toast._id);
+    toast._id = setTimeout(function () { t.classList.add("hidden"); }, 2800);
+  }
+
+  /* ---------- clock ---------- */
+  function tickClock() {
+    var parts = new Intl.DateTimeFormat("ja-JP", {
+      timeZone: "Asia/Tokyo",
+      year: "numeric", month: "2-digit", day: "2-digit",
+      weekday: "short",
+      hour: "2-digit", minute: "2-digit", second: "2-digit",
+      hour12: false
+    }).formatToParts(new Date());
+    var get = function (t) {
+      var hit = parts.find(function (p) { return p.type === t; });
+      return hit ? hit.value : "";
+    };
+    var hm = $("clock-hm");
+    var sec = $("clock-sec");
+    var dt = $("clock-dt");
+    if (hm) hm.textContent = get("hour") + ":" + get("minute");
+    if (sec) sec.textContent = ":" + get("second");
+    if (dt) dt.textContent = get("year") + "/" + get("month") + "/" + get("day") + "（" + get("weekday") + "）JST";
+  }
+
+  /* ---------- header radar ---------- */
+  function startHeaderRadar() {
+    var cv = $("hdr-radar");
+    if (!cv) return;
+    var ctx = cv.getContext("2d");
+    if (!ctx) return;
+    var size = 52;
+    var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    function resize() {
+      var dpr = window.devicePixelRatio || 1;
+      cv.width = Math.round(size * dpr);
+      cv.height = Math.round(size * dpr);
+      cv.style.width = size + "px";
+      cv.style.height = size + "px";
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    resize();
+    var t0 = performance.now();
+    var TAU = Math.PI * 2;
+    function blips() {
+      return state.positions.map(function (p, i) {
+        var pnl = posPnl(p);
+        return {
+          a: -Math.PI / 2 + (i / Math.max(4, state.positions.length)) * TAU + 0.4,
+          r: 0.42 + (i % 2) * 0.22,
+          up: !isNum(pnl) || pnl >= 0
+        };
+      });
+    }
+    function draw(now) {
+      var cx = size / 2, cy = size / 2, R = size / 2 - 2;
+      ctx.clearRect(0, 0, size, size);
+      ctx.strokeStyle = "rgba(60,224,200,0.28)";
+      ctx.lineWidth = 1;
+      for (var i = 1; i <= 3; i++) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, (R * i) / 3, 0, TAU);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 0.2;
+      ctx.beginPath();
+      ctx.moveTo(cx - R, cy); ctx.lineTo(cx + R, cy);
+      ctx.moveTo(cx, cy - R); ctx.lineTo(cx, cy + R);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      var ang = reduce ? -Math.PI / 2 : (((now - t0) / 1000) * TAU / 4.8) % TAU;
+      var n = 36;
+      for (var k = 0; k < n; k++) {
+        ctx.fillStyle = "rgba(60,224,200," + (0.22 * Math.pow(1 - k / n, 1.5)).toFixed(3) + ")";
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, R, ang - (k + 1) * 0.024, ang - k * 0.024);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.strokeStyle = "rgba(60,224,200,0.95)";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + Math.cos(ang) * R, cy + Math.sin(ang) * R);
+      ctx.stroke();
+      blips().forEach(function (b) {
+        var bx = cx + Math.cos(b.a) * b.r * R;
+        var by = cy + Math.sin(b.a) * b.r * R;
+        var col = b.up ? "#3ee08a" : "#ff5d6c";
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.arc(bx, by, 2.2, 0, TAU);
+        ctx.fill();
+      });
+      ctx.fillStyle = "#3ce0c8";
+      ctx.beginPath();
+      ctx.arc(cx, cy, 2, 0, TAU);
+      ctx.fill();
+      if (!reduce) requestAnimationFrame(draw);
+    }
+    draw(performance.now());
+  }
+
+  /* ---------- TradingView ---------- */
+  function tvSymbolOf(mt5) { return TV_SYMBOL[mt5] || ("FX:" + mt5); }
+
+  function ensureTv(cb) {
+    if (window.TradingView && window.TradingView.widget) return cb();
+    if (window.__tvWait) { window.__tvWait.push(cb); return; }
+    window.__tvWait = [cb];
+    var s = document.createElement("script");
+    s.src = "https://s3.tradingview.com/tv.js";
+    s.async = true;
+    s.onload = function () {
+      var q = window.__tvWait || [];
+      window.__tvWait = null;
+      q.forEach(function (fn) { fn(); });
+    };
+    s.onerror = function () {
+      window.__tvWait = null;
+      var host = $("tv-host");
+      if (host) {
+        host.innerHTML = "";
+        var fb = el("div", "tv-fallback", "TradingView チャートを読み込めませんでした。ネット接続を確認し、file:// ではなくローカルHTTPで開いてください。");
+        host.appendChild(fb);
+      }
+    };
+    document.head.appendChild(s);
+  }
+
+  function renderChart() {
+    clearTimeout(tvTimer);
+    tvTimer = setTimeout(renderChartNow, 60);
+  }
+
+  function renderChartNow() {
+    var host = $("tv-host");
+    var label = $("tv-symbol-label");
+    var sub = $("tv-symbol-sub");
+    if (label) label.textContent = chartSymbol;
+    if (sub) sub.textContent = tvSymbolOf(chartSymbol) + " · " + chartTf + " · Asia/Tokyo";
+    document.querySelectorAll("[data-tf]").forEach(function (b) {
+      b.classList.toggle("on", b.getAttribute("data-tf") === chartTf);
+    });
+    var sel = $("tv-symbol");
+    if (sel && sel.value !== chartSymbol) sel.value = chartSymbol;
+    document.querySelectorAll("[data-quick]").forEach(function (b) {
+      b.classList.toggle("on", b.getAttribute("data-quick") === chartSymbol);
+    });
+    if (!host) return;
+    ensureTv(function () {
+      host.innerHTML = "";
+      var box = document.createElement("div");
+      box.id = "tv_chart";
+      box.style.width = "100%";
+      box.style.height = "100%";
+      host.appendChild(box);
+      /* eslint-disable no-new */
+      new window.TradingView.widget({
+        autosize: true,
+        symbol: tvSymbolOf(chartSymbol),
+        interval: TF_MAP[chartTf] || "60",
+        timezone: "Asia/Tokyo",
+        theme: "dark",
+        style: "1",
+        locale: "ja",
+        toolbar_bg: "#0b1016",
+        enable_publishing: false,
+        hide_top_toolbar: false,
+        hide_legend: false,
+        hide_side_toolbar: window.innerWidth < 720,
+        allow_symbol_change: true,
+        details: false,
+        hotlist: false,
+        calendar: false,
+        withdateranges: true,
+        container_id: "tv_chart",
+        studies: []
+      });
+    });
+  }
+
+  function fillSymbolSelects() {
+    ["tv-symbol", "calc-symbol", "pos-symbol"].forEach(function (id) {
+      var sel = $(id);
+      if (!sel) return;
+      var keep = sel.value;
+      sel.innerHTML = "";
+      var groups = { metal: "貴金属・原油", index: "株価指数", fx: "FX" };
+      Object.keys(groups).forEach(function (cat) {
+        var og = document.createElement("optgroup");
+        og.label = groups[cat];
+        SYM_ORDER.forEach(function (s) {
+          if (DATA.specs[s].category !== cat) return;
+          var o = document.createElement("option");
+          o.value = s;
+          o.textContent = s + "  (" + tvSymbolOf(s) + ")";
+          og.appendChild(o);
+        });
+        sel.appendChild(og);
+      });
+      if (keep && DATA.specs[keep]) sel.value = keep;
+    });
+  }
+
+  /* ---------- portfolio ---------- */
+  function renderPortfolio() {
+    var configured = state.configured && isNum(state.account.balance);
+    $("neutral-banner").classList.toggle("hidden", configured);
+    var bal = configured ? state.account.balance : null;
+    var credit = configured ? state.account.credit : null;
+    var pnl = totalPnl();
+    var must = state.account.target_must || 100000;
+    var stretch = state.account.target_stretch || 200000;
+    var principal = state.account.principal || 50000;
+    var vsPrincipal = configured ? bal - principal : null;
+    var withPnl = configured && isNum(pnl) ? bal + pnl : bal;
+    var remainMust = isNum(withPnl) ? must - withPnl : null;
+
+    $("mission-balance").textContent = configured ? yen(bal) : "未設定";
+    $("mission-sub").textContent = configured
+      ? ("元金 " + yen(principal) + " 基準 " + yen(vsPrincipal, true) +
+        (isNum(pnl) ? " ／ 含み損益 " + yen(pnl, true) + " ＝ " + yen(withPnl) : "") +
+        (isNum(remainMust) ? " ／ マストまで " + yen(remainMust) : "") +
+        (state.as_of ? " ／ 時点 " + state.as_of : ""))
+      : "公開しても安全なニュートラル表示です。シードJSONを取り込むか、下の欄に残高を入力してください。";
+
+    var track = $("goal-track");
+    track.innerHTML = "";
+    var fill = el("div", "fill");
+    var base = configured ? Math.max(0, bal) : 0;
+    fill.style.width = Math.min(100, (base / stretch) * 100) + "%";
+    if (!configured) fill.style.opacity = "0.25";
+    track.appendChild(fill);
+    if (configured && isNum(pnl) && pnl > 0) {
+      var g = el("div", "ghost");
+      g.style.left = Math.min(100, (base / stretch) * 100) + "%";
+      g.style.width = Math.min(100 - (base / stretch) * 100, (pnl / stretch) * 100) + "%";
+      track.appendChild(g);
+    }
+    var m1 = el("div", "mark");
+    m1.style.left = "50%";
+    var s1 = el("span", null, yen(must));
+    m1.appendChild(s1);
+    var m2 = el("div", "mark edge");
+    m2.style.left = "calc(100% - 2px)";
+    m2.appendChild(el("span", null, yen(stretch)));
+    track.appendChild(m1);
+    track.appendChild(m2);
+
+    $("met-pnl").textContent = isNum(pnl) ? yen(pnl, true) : "—";
+    $("met-pnl").className = "v " + (isNum(pnl) ? (pnl >= 0 ? "ok" : "ng") : "");
+    $("met-pnl-sub").textContent = configured ? (state.positions.length + "本合計") : "未設定";
+    var equity = null;
+    if (configured) {
+      equity = isNum(state.account.equity)
+        ? state.account.equity
+        : bal + (isNum(credit) ? credit : 0) + (isNum(pnl) ? pnl : 0);
+    }
+    $("met-equity").textContent = isNum(equity) ? yen(equity) : "—";
+    $("met-credit").textContent = isNum(credit) ? yen(credit) : "—";
+    $("met-pos").textContent = configured ? (state.positions.length + "本") : "0本";
+    $("met-pos").className = "v " + (state.positions.length > 3 ? "warn" : "");
+
+    $("inp-balance").value = isNum(state.account.balance) ? state.account.balance : "";
+    $("inp-credit").value = isNum(state.account.credit) ? state.account.credit : "";
+    $("inp-principal").value = isNum(state.account.principal) ? state.account.principal : 50000;
+    $("inp-must").value = isNum(state.account.target_must) ? state.account.target_must : 100000;
+    $("inp-stretch").value = isNum(state.account.target_stretch) ? state.account.target_stretch : 200000;
+
+    renderPositions();
+    renderQuick();
+  }
+
+  function renderPositions() {
+    var grid = $("pos-grid");
+    grid.innerHTML = "";
+    if (!state.positions.length) {
+      var empty = el("div", "empty", "保有ポジションはまだありません。追加するか、chairman_seed.private.json を取り込んでください。");
+      empty.style.gridColumn = "1 / -1";
+      grid.appendChild(empty);
+      return;
+    }
+    state.positions.forEach(function (p) {
+      var card = el("button", "card pos-card" + (selectedPosId === p.id || chartSymbol === p.symbol ? " on" : ""));
+      card.type = "button";
+      var row = el("div", "row");
+      row.appendChild(el("span", "sym", p.symbol));
+      var badge = el("span", "badge " + (p.side === "SHORT" ? "ng" : "ok"), p.side);
+      row.appendChild(badge);
+      var lot = el("span", "dim");
+      lot.style.marginLeft = "auto";
+      lot.style.fontSize = "11.5px";
+      lot.textContent = (isNum(p.lot) ? p.lot.toFixed(2) : "—") + " ロット";
+      row.appendChild(lot);
+      card.appendChild(row);
+
+      var pr = el("div", "row");
+      pr.style.alignItems = "baseline";
+      pr.style.justifyContent = "space-between";
+      pr.appendChild(el("span", "num", fmtPrice(p.symbol, p.mark != null ? p.mark : p.entry)));
+      var pv = posPnl(p);
+      var pnlEl = el("span", "num " + (isNum(pv) ? (pv >= 0 ? "ok" : "ng") : "dim"));
+      pnlEl.style.fontWeight = "800";
+      pnlEl.textContent = isNum(pv) ? yen(pv, true) : "損益未入力";
+      pr.appendChild(pnlEl);
+      card.appendChild(pr);
+
+      var meta = el("div", "dim");
+      meta.style.fontSize = "11.5px";
+      meta.textContent = "建値 " + fmtPrice(p.symbol, p.entry) +
+        (p.sl != null ? " · SL " + fmtPrice(p.symbol, p.sl) : "") +
+        (p.tp != null ? " · TP " + fmtPrice(p.symbol, p.tp) : "") +
+        (p.target != null ? " · 目標 " + fmtPrice(p.symbol, p.target) : "");
+      card.appendChild(meta);
+      if (p.exit_plan) {
+        var ex = el("div", "muted");
+        ex.style.fontSize = "12px";
+        ex.textContent = "決済 " + p.exit_plan;
+        card.appendChild(ex);
+      }
+      var ops = el("div", "btn-row");
+      ops.style.marginTop = "4px";
+      var ed = el("button", "btn-ghost", "編集");
+      ed.type = "button";
+      ed.addEventListener("click", function (ev) { ev.stopPropagation(); openPosModal(p.id); });
+      var del = el("button", "btn-danger", "削除");
+      del.type = "button";
+      del.addEventListener("click", function (ev) {
+        ev.stopPropagation();
+        if (confirm(p.symbol + " のポジションを削除しますか？")) {
+          state.positions = state.positions.filter(function (x) { return x.id !== p.id; });
+          if (selectedPosId === p.id) selectedPosId = null;
+          save(); renderPortfolio();
+        }
+      });
+      ops.appendChild(ed);
+      ops.appendChild(del);
+      card.appendChild(ops);
+      card.addEventListener("click", function () {
+        selectedPosId = p.id;
+        chartSymbol = p.symbol;
+        var spec = DATA.specs[p.symbol];
+        if (p.sl != null && p.entry != null) {
+          $("calc-symbol").value = p.symbol;
+          calcSymbol = p.symbol;
+          $("calc-sl").value = String(roundSmart(Math.abs(p.entry - p.sl), spec ? spec.digits : 5));
+          renderCalc();
+        }
+        renderPortfolio();
+        renderChart();
+      });
+      grid.appendChild(card);
+    });
+  }
+
+  function renderQuick() {
+    var box = $("quick-pos");
+    box.innerHTML = "";
+    var list = state.positions.length
+      ? unique(state.positions.map(function (p) { return p.symbol; }))
+      : [];
+    if (!list.length) {
+      box.appendChild(el("span", "dim", "保有銘柄を取り込むと、ここからチャートを切り替えられます"));
+      return;
+    }
+    list.forEach(function (s) {
+      var b = el("button", chartSymbol === s ? "on" : "", s);
+      b.type = "button";
+      b.setAttribute("data-quick", s);
+      b.addEventListener("click", function () {
+        chartSymbol = s;
+        renderQuick();
+        renderChart();
+      });
+      box.appendChild(b);
+    });
+  }
+
+  function unique(arr) {
+    var out = [], seen = {};
+    arr.forEach(function (x) { if (!seen[x]) { seen[x] = 1; out.push(x); } });
+    return out;
+  }
+
+  function readAccountInputs() {
+    var b = $("inp-balance").value;
+    var c = $("inp-credit").value;
+    var p = $("inp-principal").value;
+    var m = $("inp-must").value;
+    var s = $("inp-stretch").value;
+    state.account.balance = b === "" ? null : num(b);
+    state.account.credit = c === "" ? null : num(c);
+    state.account.principal = p === "" ? 50000 : num(p);
+    state.account.target_must = m === "" ? 100000 : num(m);
+    state.account.target_stretch = s === "" ? 200000 : num(s);
+    if (isNum(state.account.balance)) state.configured = true;
+    save();
+    renderPortfolio();
+  }
+
+  /* ---------- calculator ---------- */
+  function roundSmart(v, digits) {
+    var d = Math.max(0, digits || 0);
+    var p = Math.pow(10, d);
+    return Math.round(v * p) / p;
+  }
+
+  function calcLot(symbol, slWidth, riskJpy) {
+    var spec = DATA.specs[symbol];
+    if (!spec) return null;
+    if (!(slWidth > 0) || !(riskJpy > 0)) return { ready: false, spec: spec };
+    var spread = spec.typical_spread;
+    var tight = slWidth < MIN_RATIO * spread;
+    var eff = slWidth + spread;
+    var perLot = eff * spec.lot_units * jpyRate(spec.quote_ccy);
+    var raw = perLot > 0 ? riskJpy / perLot : 0;
+    var lot = Math.floor(raw / 0.01 + 1e-9) * 0.01;
+    if (lot < 0) lot = 0;
+    var loss001 = 0.01 * perLot;
+    var lossMin = spec.min_lot * perLot;
+    var skip = loss001 > MAX_MIN_LOSS;
+    var belowMin = lot > 0 && lot < spec.min_lot;
+    var gainPerLot = slWidth * spec.lot_units * jpyRate(spec.quote_ccy);
+    var used = belowMin ? spec.min_lot : lot;
+    return {
+      ready: true, spec: spec, spread: spread, tight: tight, eff: eff, perLot: perLot,
+      raw: raw, lot: lot, loss001: loss001, lossMin: lossMin, skip: skip, belowMin: belowMin,
+      used: used, r15: gainPerLot * (used || 0) * 1.5, r20: gainPerLot * (used || 0) * 2
+    };
+  }
+
+  function renderCalc() {
+    calcSymbol = $("calc-symbol").value || calcSymbol;
+    var sl = num($("calc-sl").value);
+    var risk = $("calc-risk").value === "" ? RISK_DEFAULT : num($("calc-risk").value);
+    var spec = DATA.specs[calcSymbol];
+    if (spec) {
+      $("calc-meta").textContent =
+        "1ロット = " + spec.lot_units.toLocaleString("en-US") +
+        "（" + spec.quote_ccy + "建て）· 最小 " + Number(spec.min_lot).toFixed(2) +
+        " ロット · MT5実スプレッド " + String(spec.typical_spread) +
+        " · 円換算 " + (spec.quote_ccy === "JPY" ? "×1" : ("× " + jpyRate(spec.quote_ccy) + " 円/" + spec.quote_ccy)) +
+        (spec.basis_offset ? " · 先物現物差 " + spec.basis_offset : "");
+    }
+    var box = $("calc-result");
+    box.innerHTML = "";
+    var r = calcLot(calcSymbol, sl, risk);
+    if (!r || !r.ready) {
+      box.appendChild(el("div", "muted", "損切り幅と許容損失に 0 より大きい数値を入れると計算します。"));
+      return;
+    }
+    function kv(label, value, cls) {
+      var row = el("div", "kv");
+      row.appendChild(el("span", null, label));
+      var v = el("span", "v" + (cls ? " " + cls : ""));
+      if (typeof value === "string") v.textContent = value;
+      else v.appendChild(value);
+      row.appendChild(v);
+      box.appendChild(row);
+    }
+    kv("許容損失額", yen(risk));
+    kv("実効損切り幅（SL幅 + スプレッド " + String(r.spread) + "）", String(Number(r.eff.toPrecision(7))));
+    var tightPill = el("span", "pill " + (r.tight ? "warn" : "ok"));
+    tightPill.textContent = r.tight ? "狭すぎ除外（3倍ガード）" : "OK（スプレッドの3倍以上）";
+    tightPill.style.background = r.tight
+      ? "color-mix(in srgb, var(--amber) 14%, transparent)"
+      : "color-mix(in srgb, var(--ok) 14%, transparent)";
+    kv("スプレッド判定", tightPill);
+    kv("推奨ロット（0.01刻み切捨て）", r.lot >= r.spec.min_lot ? r.lot.toFixed(2) : (r.lot > 0 ? r.lot.toFixed(2) + "（最小未満）" : "0.00"), r.belowMin || r.lot <= 0 || r.tight || r.skip ? "warn" : "accent");
+    if (r.lot <= 0) {
+      box.appendChild(el("div", "dim", "理論値 " + r.raw.toFixed(4) + " ロット。許容損失内では 0.01 ロットに届きません。"));
+    } else if (r.belowMin) {
+      box.appendChild(el("div", "dim", "理論値 " + r.raw.toFixed(4) + " ロット。この銘柄の最小は " + Number(r.spec.min_lot).toFixed(2) + " ロットです。"));
+    }
+    kv("0.01ロット時の想定損失", yen(r.loss001));
+    if (r.spec.min_lot !== 0.01) kv("最小ロット時の想定損失", yen(r.lossMin));
+    var skipPill = el("span", "pill " + (r.skip ? "ng" : "ok"));
+    skipPill.textContent = r.skip ? "見送り対象（¥5,000上限超）" : "通過（最小0.01ロット損失 ≤ ¥5,000）";
+    skipPill.style.background = r.skip
+      ? "color-mix(in srgb, var(--ng) 14%, transparent)"
+      : "color-mix(in srgb, var(--ok) 14%, transparent)";
+    kv("¥5,000 フィルター", skipPill);
+    kv("1.5R 利確時（" + (r.used || 0).toFixed(2) + "）", yen(r.r15, true), "ok");
+    kv("2.0R 利確時（" + (r.used || 0).toFixed(2) + "）", yen(r.r20, true), "ok");
+
+    if (r.tight) {
+      box.appendChild(el("div", "warn-box", "狭すぎ除外（3倍ガード）：SL幅が MT5実スプレッドの3倍未満です。監視通知の対象外と同じ条件です。"));
+    }
+    if (r.skip) {
+      box.appendChild(el("div", "ng-box", "見送り対象（¥5,000上限超）：最小0.01ロットでも想定損失が ¥5,000 を超えます。"));
+    }
+    if (!r.tight && !r.skip && r.lot >= r.spec.min_lot) {
+      box.appendChild(el("div", "ok-box", "条件内です。最終のロットとスプレッドは MT5 で確認してください。"));
+    }
+  }
+
+  /* ---------- explorer ---------- */
+  function renderExplorer() {
+    var q = (explorer.q || "").trim().toLowerCase();
+    var rows = DATA.strategies.filter(function (s) {
+      if (explorer.tf !== "all" && s.tf !== explorer.tf) return false;
+      if (explorer.cat !== "all") {
+        var spec = DATA.specs[s.mt5];
+        if (!spec || spec.category !== explorer.cat) return false;
+      }
+      if (!q) return true;
+      var pack = [s.id, s.name, s.symbol, s.mt5, s.tf, s.kind, s.why, JSON.stringify(s.params || {})].join(" ").toLowerCase();
+      return pack.indexOf(q) !== -1;
+    });
+    $("slot-count").textContent = rows.length + " / " + DATA.strategies.length + " 枠";
+    var tb = $("slot-body");
+    tb.innerHTML = "";
+    rows.forEach(function (s) {
+      var tr = document.createElement("tr");
+      function td(cls, text) {
+        var c = document.createElement("td");
+        if (cls) c.className = cls;
+        c.textContent = text;
+        return c;
+      }
+      tr.appendChild(td("mono", s.mt5));
+      tr.appendChild(td("mono", s.tf));
+      tr.appendChild(td("", s.name));
+      tr.appendChild(td("mono", s.kind));
+      var why = td("why", s.why || "");
+      tr.appendChild(why);
+      tr.addEventListener("click", function () {
+        chartSymbol = s.mt5;
+        var tfAlias = { "15m": "15m", "1h": "1h", "4h": "4h", "1d": "1D", "1D": "1D" };
+        if (tfAlias[s.tf]) chartTf = tfAlias[s.tf];
+        renderChart();
+        window.scrollTo({ top: $("chart-sec").offsetTop - 60, behavior: "smooth" });
+      });
+      tb.appendChild(tr);
+    });
+    if (!rows.length) {
+      var tr = document.createElement("tr");
+      var td = document.createElement("td");
+      td.colSpan = 5;
+      td.className = "muted";
+      td.textContent = "条件に合う監視枠はありません。";
+      tr.appendChild(td);
+      tb.appendChild(tr);
+    }
+  }
+
+  /* ---------- import / export / position modal ---------- */
+  function openModal(id) { $(id).classList.remove("hidden"); }
+  function closeModal(id) { $(id).classList.add("hidden"); }
+
+  function exportState() {
+    var payload = {
+      version: 1,
+      kind: "radar-desk-seed",
+      as_of: state.as_of || new Date().toLocaleString("ja-JP", { timeZone: "Asia/Tokyo" }) + " JST",
+      account: state.account,
+      fx_rates: state.fx_rates,
+      positions: state.positions
+    };
+    return JSON.stringify(payload, null, 2);
+  }
+
+  function applySeed(obj) {
+    if (!obj || typeof obj !== "object") throw new Error("JSONの形式が正しくありません");
+    var next = defaultState();
+    if (obj.account && typeof obj.account === "object") {
+      next.account = Object.assign(next.account, obj.account);
+    } else {
+      if (obj.balance != null) next.account.balance = num(obj.balance);
+      if (obj.credit != null) next.account.credit = num(obj.credit);
+    }
+    if (obj.fx_rates && typeof obj.fx_rates === "object") {
+      next.fx_rates = Object.assign(next.fx_rates, obj.fx_rates);
+    }
+    var list = obj.positions || obj.holds || obj.pos || [];
+    next.positions = list.map(normPos).filter(Boolean);
+    next.as_of = obj.as_of || obj.asOf || null;
+    next.configured = true;
+    if (!isNum(next.account.balance) && !next.positions.length) {
+      throw new Error("残高またはポジションが見つかりませんでした");
+    }
+    state = next;
+    save();
+    if (state.positions[0]) {
+      selectedPosId = state.positions[0].id;
+      chartSymbol = state.positions[0].symbol;
+    }
+    renderAll();
+  }
+
+  function openPosModal(id) {
+    editingId = id || null;
+    var p = id ? state.positions.find(function (x) { return x.id === id; }) : null;
+    $("pos-modal-title").textContent = p ? "ポジションを編集" : "ポジションを追加";
+    $("pos-symbol").value = p ? p.symbol : (chartSymbol || "GOLD");
+    $("pos-side").value = p ? p.side : "LONG";
+    $("pos-lot").value = p ? p.lot : 0.01;
+    $("pos-entry").value = p && p.entry != null ? p.entry : "";
+    $("pos-sl").value = p && p.sl != null ? p.sl : "";
+    $("pos-tp").value = p && p.tp != null ? p.tp : "";
+    $("pos-target").value = p && p.target != null ? p.target : "";
+    $("pos-mark").value = p && p.mark != null ? p.mark : "";
+    $("pos-pnl").value = p && p.mt5_pnl != null ? p.mt5_pnl : "";
+    $("pos-exit").value = p ? p.exit_plan : "";
+    $("pos-note").value = p ? p.note : "";
+    openModal("pos-modal");
+    $("pos-entry").focus();
+  }
+
+  function savePosModal() {
+    var p = {
+      id: editingId || uid(),
+      symbol: $("pos-symbol").value,
+      side: $("pos-side").value,
+      lot: num($("pos-lot").value),
+      entry: $("pos-entry").value === "" ? 0 : num($("pos-entry").value),
+      sl: $("pos-sl").value === "" ? null : num($("pos-sl").value),
+      tp: $("pos-tp").value === "" ? null : num($("pos-tp").value),
+      target: $("pos-target").value === "" ? null : num($("pos-target").value),
+      mark: $("pos-mark").value === "" ? null : num($("pos-mark").value),
+      mt5_pnl: $("pos-pnl").value === "" ? null : num($("pos-pnl").value),
+      exit_plan: $("pos-exit").value.trim(),
+      note: $("pos-note").value.trim()
+    };
+    var n = normPos(p);
+    if (!n) { toast("銘柄とロットを確認してください"); return; }
+    var idx = state.positions.findIndex(function (x) { return x.id === n.id; });
+    if (idx >= 0) state.positions[idx] = n;
+    else state.positions.push(n);
+    state.configured = true;
+    selectedPosId = n.id;
+    chartSymbol = n.symbol;
+    save();
+    closeModal("pos-modal");
+    renderAll();
+  }
+
+  function renderStatus() {
+    var st = DATA.status_snapshot || {};
+    $("chip-slots").innerHTML = "<b>" + (st.evaluated || DATA.strategies.length) + "</b> SLOTS";
+    $("chip-err").innerHTML = "<b>" + (st.errors == null ? "—" : st.errors) + "</b> ERRORS";
+    var live = $("chip-live");
+    if (st.errors === 0) {
+      live.innerHTML = '<span class="dot"></span><b>WATCHER ONLINE</b>';
+    } else if (st.errors > 0) {
+      live.innerHTML = "<b>WATCHER ERRORS " + st.errors + "</b>";
+    } else {
+      live.innerHTML = "<b>SNAPSHOT</b>";
+    }
+    var hb = st.heartbeat_jst || st.updated_at || st.last_cycle_jst;
+    $("chip-beat").textContent = hb ? ("SNAP " + hb) : "試作スナップショット";
+  }
+
+  function renderAll() {
+    renderStatus();
+    renderPortfolio();
+    renderCalc();
+    renderExplorer();
+    renderChart();
+  }
+
+  function bind() {
+    fillSymbolSelects();
+    $("tv-symbol").value = chartSymbol;
+    $("calc-symbol").value = calcSymbol;
+    $("calc-risk").value = RISK_DEFAULT;
+    $("calc-sl").value = "";
+
+    $("tv-symbol").addEventListener("change", function () {
+      chartSymbol = $("tv-symbol").value;
+      renderQuick();
+      renderChart();
+    });
+    document.querySelectorAll("[data-tf]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        chartTf = b.getAttribute("data-tf");
+        renderChart();
+      });
+    });
+
+    ["inp-balance", "inp-credit", "inp-principal", "inp-must", "inp-stretch"].forEach(function (id) {
+      $(id).addEventListener("input", readAccountInputs);
+    });
+
+    $("calc-symbol").addEventListener("change", function () {
+      calcSymbol = $("calc-symbol").value;
+      renderCalc();
+    });
+    $("calc-sl").addEventListener("input", renderCalc);
+    $("calc-risk").addEventListener("input", renderCalc);
+    $("btn-use-chart").addEventListener("click", function () {
+      $("calc-symbol").value = chartSymbol;
+      calcSymbol = chartSymbol;
+      renderCalc();
+    });
+
+    $("slot-q").addEventListener("input", function () { explorer.q = $("slot-q").value; renderExplorer(); });
+    $("slot-tf").addEventListener("change", function () { explorer.tf = $("slot-tf").value; renderExplorer(); });
+    $("slot-cat").addEventListener("change", function () { explorer.cat = $("slot-cat").value; renderExplorer(); });
+
+    $("btn-add-pos").addEventListener("click", function () { openPosModal(null); });
+    $("btn-pos-save").addEventListener("click", savePosModal);
+    $("btn-pos-cancel").addEventListener("click", function () { closeModal("pos-modal"); });
+
+    var openIo = function () {
+      $("io-text").value = state.configured ? exportState() : "";
+      $("io-text").placeholder = "chairman_seed.private.json の中身をここに貼り付けて「取り込む」を押してください。";
+      openModal("io-modal");
+    };
+    $("btn-io").addEventListener("click", openIo);
+    if ($("btn-io-banner")) $("btn-io-banner").addEventListener("click", openIo);
+    $("btn-io")._bound = true;
+    if (false) $("btn-io").addEventListener("click", function () {
+      $("io-text").value = state.configured ? exportState() : "";
+      $("io-text").placeholder = "chairman_seed.private.json の中身をここに貼り付けて「取り込む」を押してください。";
+      openModal("io-modal");
+    });
+    $("btn-io-close").addEventListener("click", function () { closeModal("io-modal"); });
+    $("btn-import").addEventListener("click", function () {
+      try {
+        applySeed(JSON.parse($("io-text").value));
+        closeModal("io-modal");
+        toast("この端末に取り込みました（サーバーには送っていません）");
+      } catch (err) {
+        toast("取り込みに失敗しました：" + (err && err.message ? err.message : "JSONを確認してください"));
+      }
+    });
+    $("btn-export").addEventListener("click", function () {
+      var text = exportState();
+      $("io-text").value = text;
+      var blob = new Blob([text], { type: "application/json" });
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "radar-desk-local.json";
+      a.click();
+      URL.revokeObjectURL(a.href);
+      toast("JSONを書き出しました");
+    });
+    $("btn-copy").addEventListener("click", function () {
+      var text = $("io-text").value || exportState();
+      $("io-text").value = text;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () { toast("コピーしました"); });
+      } else {
+        $("io-text").select();
+        document.execCommand("copy");
+        toast("コピーしました");
+      }
+    });
+    $("btn-clear").addEventListener("click", function () {
+      if (!confirm("この端末に保存した残高とポジションを消去し、公開しても安全な未設定表示に戻しますか？")) return;
+      try { localStorage.removeItem(LS_KEY); } catch (e) {}
+      state = defaultState();
+      selectedPosId = null;
+      renderAll();
+      closeModal("io-modal");
+      toast("端末内のデータを消去しました");
+    });
+
+    document.addEventListener("keydown", function (ev) {
+      if (ev.key === "Escape") {
+        closeModal("io-modal");
+        closeModal("pos-modal");
+      }
+    });
+    $("io-modal").addEventListener("click", function (ev) { if (ev.target.id === "io-modal") closeModal("io-modal"); });
+    $("pos-modal").addEventListener("click", function (ev) { if (ev.target.id === "pos-modal") closeModal("pos-modal"); });
+  }
+
+  bind();
+  tickClock();
+  setInterval(tickClock, 1000);
+  startHeaderRadar();
+  renderAll();
+})();
+
+</script>
+</body>
+</html>
